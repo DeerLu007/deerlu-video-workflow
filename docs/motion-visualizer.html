@@ -1,0 +1,1760 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>src/motion · Remotion 动效库可视化预览</title>
+  <style>
+    :root {
+      --bg: #0a0e17;
+      --card: #111827;
+      --card-hover: #162033;
+      --border: rgba(148, 163, 184, 0.18);
+      --border-strong: rgba(148, 163, 184, 0.34);
+      --fg: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #5b7cff;
+      --primary-fg: #ffffff;
+      --mint: #5eead4;
+      --badge-new-bg: rgba(16, 185, 129, 0.16);
+      --badge-new-fg: #34d399;
+      --shadow: 0 18px 48px rgba(0, 0, 0, 0.38);
+    }
+    body.ui-light {
+      --bg: #f5f5f2;
+      --card: #ffffff;
+      --card-hover: #f8fafc;
+      --border: rgba(15, 23, 42, 0.12);
+      --border-strong: rgba(15, 23, 42, 0.24);
+      --fg: #0f172a;
+      --muted: #64748b;
+      --primary: #3158f4;
+      --primary-fg: #ffffff;
+      --mint: #0f766e;
+      --badge-new-bg: rgba(16, 185, 129, 0.14);
+      --badge-new-fg: #047857;
+      --shadow: 0 14px 36px rgba(15, 23, 42, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: "Noto Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono {
+      font-family: "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    }
+    button, input, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: color-mix(in srgb, var(--bg) 92%, transparent);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+    .header-inner {
+      padding-top: 12px;
+      padding-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .brand-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+    }
+    .brand-sub {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .pill-tag {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .seg-group {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      background: var(--card);
+      border-radius: 9px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .seg-btn:hover { color: var(--fg); }
+    .seg-btn.active {
+      background: var(--primary);
+      color: var(--primary-fg);
+    }
+
+    /* Timeline Bar */
+    .timeline-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: none;
+      border-radius: 8px;
+      background: var(--primary);
+      color: var(--primary-fg);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      cursor: pointer;
+    }
+    .btn-primary:hover { opacity: 0.92; }
+    .btn-outline {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--card);
+      color: var(--fg);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 10px;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .btn-outline:hover { border-color: var(--primary); }
+    .btn-soft {
+      border: none;
+      border-radius: 8px;
+      background: color-mix(in srgb, var(--primary) 16%, transparent);
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      cursor: pointer;
+    }
+    .btn-soft:hover { background: color-mix(in srgb, var(--primary) 24%, transparent); }
+    .scrubber-wrap {
+      flex: 1;
+      min-width: 180px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .scrubber-wrap input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+    .readout {
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      min-width: 120px;
+      text-align: right;
+    }
+    .speed-select {
+      border: 1px solid var(--border);
+      background: var(--card);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    /* Filter Row */
+    .tabs-scroll {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .tabs-scroll::-webkit-scrollbar { display: none; }
+    .cat-tab {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .cat-tab:hover { color: var(--fg); }
+    .cat-tab.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--primary-fg);
+    }
+    .search-box {
+      position: relative;
+      width: 250px;
+      max-width: 100%;
+    }
+    .search-box input {
+      width: 100%;
+      padding: 6px 12px 6px 30px;
+      font-size: 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      outline: none;
+    }
+    .search-box input:focus { border-color: var(--primary); }
+    .search-box svg {
+      position: absolute;
+      left: 9px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    /* Main Grid */
+    main { padding: 20px 0 40px; }
+    .stats-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 16px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    @media (max-width: 1120px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+
+    .card {
+      display: flex;
+      flex-direction: column;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      overflow: hidden;
+      transition: border-color 0.15s, transform 0.15s;
+    }
+    .card:hover { border-color: color-mix(in srgb, var(--primary) 60%, var(--border)); }
+    .stage-pad { padding: 12px 12px 0; }
+    .stage-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      overflow: hidden;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      user-select: none;
+    }
+    .stage-box-lg {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+      border-radius: 13px;
+      border: 1px solid var(--border);
+      user-select: none;
+    }
+    .card-body {
+      padding: 14px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card-name-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .card-name {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .badge-new {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: var(--badge-new-bg);
+      color: var(--badge-new-fg);
+      flex-shrink: 0;
+    }
+    .file-chip {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .card-cn {
+      margin-top: 4px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .card-cn span { color: var(--muted); font-weight: 400; }
+    .card-desc {
+      margin: 6px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+    .usage-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .usage-chip {
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+    .card-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      gap: 8px;
+    }
+    .empty-state {
+      display: none;
+      padding: 60px 20px;
+      text-align: center;
+      border: 1px dashed var(--border-strong);
+      border-radius: 16px;
+      background: var(--card);
+      color: var(--muted);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(4px);
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-panel {
+      width: 100%;
+      max-width: 880px;
+      max-height: 90vh;
+      overflow-y: auto;
+      border-radius: 18px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      box-shadow: var(--shadow);
+    }
+    .modal-head {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      background: color-mix(in srgb, var(--bg) 95%, transparent);
+      backdrop-filter: blur(8px);
+    }
+    .modal-body {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .section-label {
+      margin: 0 0 8px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      background: var(--card);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .table-wrap {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow-x: auto;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    th { color: var(--muted); font-weight: 600; }
+    tr:last-child td { border-bottom: none; }
+    pre.code-block {
+      margin: 0;
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      font-size: 12px;
+      line-height: 1.6;
+      overflow-x: auto;
+      color: var(--fg);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container header-inner">
+      <div class="row">
+        <div class="brand">
+          <div class="brand-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="12" r="9" stroke="#5EEAD4" stroke-width="2"/>
+              <path d="M10 8.5L16 12L10 15.5V8.5Z" fill="#5B7CFF"/>
+            </svg>
+          </div>
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <h1 class="brand-title">src/motion 动效可视化预览</h1>
+              <span id="header-counts" class="pill-tag mono">52 COMPONENTS · 4 HOOKS · 3 THEMES</span>
+            </div>
+            <p class="brand-sub">与 src/motion/README.md 分类完全同步 · 离线直接打开可用 · 统一从 ../motion 桶文件导入</p>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+          <div class="seg-group">
+            <button id="btn-src-all" class="seg-btn active">全部 (57)</button>
+            <button id="btn-src-new" class="seg-btn">新增扩展 (32)</button>
+            <button id="btn-src-existing" class="seg-btn">原有核心 (25)</button>
+          </div>
+          <div class="seg-group" title="切换 Remotion 预览画布主题">
+            <button id="btn-theme-tech" class="seg-btn active">techTheme</button>
+            <button id="btn-theme-paper" class="seg-btn">paperTheme</button>
+            <button id="btn-theme-variety" class="seg-btn">varietyTheme</button>
+          </div>
+          <button id="btn-ui-mode" class="btn-outline" title="切换页面深浅色外观">☀ 浅色界面</button>
+        </div>
+      </div>
+
+      <div class="timeline-bar">
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button id="btn-play" class="btn-primary">
+            <span id="play-icon">❚❚</span>
+            <span id="play-label">暂停</span>
+          </button>
+          <button id="btn-replay-all" class="btn-outline">↺ 重播全部</button>
+        </div>
+
+        <div class="scrubber-wrap">
+          <input id="timeline-slider" type="range" min="0" max="180" value="0" />
+          <div id="frame-readout" class="mono readout">F 000 / 180 · 0.00s</div>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="color:var(--muted);">倍速</span>
+          <select id="speed-select" class="speed-select">
+            <option value="0.5">0.5×</option>
+            <option value="1" selected>1.0×</option>
+            <option value="1.5">1.5×</option>
+            <option value="2">2.0×</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row">
+        <div id="category-tabs" class="tabs-scroll"></div>
+        <div class="search-box">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
+          </svg>
+          <input id="search-input" type="text" placeholder="搜索组件名、文件名或用途..." />
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="stats-bar">
+      <div id="result-count">正在加载...</div>
+      <div>点击卡片「↺ 单项重播」可重置单张动效；点击「参数与用法 ↗」可放大预览并复制 <span class="mono">from '../motion'</span> 调用代码。</div>
+    </div>
+    <div id="cards-grid" class="grid"></div>
+    <div id="empty-state" class="empty-state">
+      <p style="margin:0;font-weight:600;color:var(--fg);">没有找到匹配的动效组件</p>
+      <p style="margin:6px 0 0;font-size:12px;">请尝试切换来源筛选或清空搜索关键词</p>
+    </div>
+  </main>
+
+  <!-- Modal Inspector -->
+  <div id="inspector-modal" class="modal-backdrop">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;">
+          <h2 id="modal-title" class="mono" style="margin:0;font-size:16px;"></h2>
+          <span id="modal-badge" class="badge-new" style="display:none;">新增扩展</span>
+          <span id="modal-file" class="file-chip mono"></span>
+        </div>
+        <button id="modal-close" class="btn-outline" style="padding:4px 9px;">✕</button>
+      </div>
+      <div class="modal-body">
+        <div>
+          <div id="modal-stage" class="stage-box-lg"></div>
+          <div class="row" style="margin-top:10px;font-size:12px;">
+            <span id="modal-desc" style="color:var(--muted);"></span>
+            <div style="display:flex;gap:8px;">
+              <button id="modal-replay" class="btn-outline">↺ 重播此动效</button>
+              <button id="modal-theme-toggle" class="btn-outline">切换 tech / paper / variety</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="usage-row" style="font-size:12px;">
+          <span id="modal-usage-label">适用 / 复用：</span>
+          <div id="modal-used-in" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+        </div>
+
+        <div>
+          <h3 class="section-label">Props / 参数说明</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>参数名</th><th>类型</th><th>默认值</th><th>说明</th></tr>
+              </thead>
+              <tbody id="modal-props-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div>
+          <div class="row" style="margin-bottom:8px;">
+            <h3 class="section-label" style="margin:0;">统一桶文件引入示例（from '../motion'）</h3>
+            <button id="modal-copy" class="btn-outline">复制代码</button>
+          </div>
+          <pre id="modal-code" class="code-block mono"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. Themes (Exact parity with src/motion/theme.ts)
+    // =========================================================
+    const THEMES = {
+      tech: {
+        key: 'tech',
+        label: 'techTheme',
+        bg: '#060B16',
+        ink: '#F5F7FF',
+        muted: '#91A0C0',
+        accent: '#9EB2FF',
+        blue: '#5B7CFF',
+        mint: '#5EEAD4',
+        panel: '#0D172B',
+        line: 'rgba(127, 154, 224, 0.18)',
+        lineStrong: 'rgba(127, 154, 224, 0.34)',
+        fontFamily: '"Noto Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif',
+        monoFamily: '"Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", monospace',
+      },
+      paper: {
+        key: 'paper',
+        label: 'paperTheme',
+        bg: '#F4F0E7',
+        ink: '#20241F',
+        muted: '#6C7168',
+        accent: '#3158F4',
+        blue: '#3158F4',
+        mint: '#C6D97C',
+        panel: '#E9E6DC',
+        line: '#CECFC3',
+        lineStrong: '#B9BAAD',
+        fontFamily: '"Microsoft YaHei", "Segoe UI", sans-serif',
+        monoFamily: 'Bahnschrift, "Arial", sans-serif',
+      },
+      variety: {
+        key: 'variety',
+        label: 'varietyTheme',
+        bg: '#FFF7E6',
+        ink: '#14151F',
+        muted: '#555A6E',
+        accent: '#2B6BFF',
+        blue: '#2B6BFF',
+        mint: '#00C28A',
+        panel: '#FFFFFF',
+        line: '#14151F',
+        lineStrong: '#14151F',
+        yellow: '#FFD60A',
+        coral: '#FF3358',
+        arenaBg: '#0F1120',
+        fontFamily: '"Noto Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif',
+        monoFamily: '"Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", monospace',
+      },
+    };
+
+    // =========================================================
+    // 2. Remotion 30fps Math & Spring Engine
+    // =========================================================
+    const FPS = 30;
+    const TOTAL_FRAMES = 180;
+    const clampVal = (v, min, max) => Math.min(Math.max(v, min), max);
+    const cubicOut = (t) => 1 - Math.pow(1 - t, 3);
+    const cubicInOut = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+    function makeCubicBezier(x1, y1, x2, y2) {
+      const sx = (t) => ((1 - 3 * x2 + 3 * x1) * t + (3 * x2 - 6 * x1)) * t * t + 3 * x1 * t;
+      const sy = (t) => ((1 - 3 * y2 + 3 * y1) * t + (3 * y2 - 6 * y1)) * t * t + 3 * y1 * t;
+      return (x) => {
+        if (x <= 0) return 0;
+        if (x >= 1) return 1;
+        let lo = 0, hi = 1, mid = 0.5;
+        for (let i = 0; i < 14; i++) {
+          mid = (lo + hi) * 0.5;
+          if (sx(mid) < x) lo = mid; else hi = mid;
+        }
+        return sy(mid);
+      };
+    }
+    const EASE_OUT_BEZIER = makeCubicBezier(0.16, 1, 0.3, 1);
+
+    function interpolate(frame, inputRange, outputRange, opts = {}) {
+      const { extrapolateLeft = 'extend', extrapolateRight = 'extend', easing = null } = opts;
+      let idx = 0;
+      if (frame <= inputRange[0]) {
+        if (extrapolateLeft === 'clamp') return outputRange[0];
+        idx = 0;
+      } else if (frame >= inputRange[inputRange.length - 1]) {
+        if (extrapolateRight === 'clamp') return outputRange[outputRange.length - 1];
+        idx = inputRange.length - 2;
+      } else {
+        for (let i = 0; i < inputRange.length - 1; i++) {
+          if (frame >= inputRange[i] && frame <= inputRange[i + 1]) { idx = i; break; }
+        }
+      }
+      const inMin = inputRange[idx], inMax = inputRange[idx + 1];
+      const outMin = outputRange[idx], outMax = outputRange[idx + 1];
+      let t = (frame - inMin) / (inMax - inMin || 1);
+      if (easing) t = easing(clampVal(t, 0, 1));
+      return outMin + t * (outMax - outMin);
+    }
+
+    function remotionSpring(frame, fps = FPS, config = { damping: 100, stiffness: 150, mass: 0.8 }) {
+      if (frame <= 0) return 0;
+      const t = frame / fps;
+      const c = config.damping ?? 100, k = config.stiffness ?? 150, m = config.mass ?? 0.8;
+      const w0 = Math.sqrt(k / m);
+      const zeta = c / (2 * Math.sqrt(k * m));
+      let y;
+      if (zeta < 1) {
+        const wd = w0 * Math.sqrt(1 - zeta * zeta);
+        y = Math.exp(-zeta * w0 * t) * (Math.cos(wd * t) + (zeta * w0 / wd) * Math.sin(wd * t));
+      } else if (Math.abs(zeta - 1) < 1e-6) {
+        y = Math.exp(-w0 * t) * (1 + w0 * t);
+      } else {
+        const s = Math.sqrt(zeta * zeta - 1);
+        const r1 = -w0 * (zeta - s), r2 = -w0 * (zeta + s);
+        y = (r2 / (r2 - r1)) * Math.exp(r1 * t) + (-r1 / (r2 - r1)) * Math.exp(r2 * t);
+      }
+      return clampVal(1 - y, 0, 1.25);
+    }
+
+    // =========================================================
+    // 3. Categories Aligned 1-to-1 with src/motion/README.md
+    // =========================================================
+    const CATEGORIES = [
+      { id: 'all', label: '全部分类' },
+      { id: 'backgrounds', label: '背景层 · backgrounds.tsx' },
+      { id: 'effects', label: '粒子与声波 · effects.tsx' },
+      { id: 'data', label: '数据与进度 · data.tsx' },
+      { id: 'focus', label: '焦点与标注 · focus.tsx' },
+      { id: 'text', label: '文字与字幕 · text.tsx' },
+      { id: 'primitives', label: '基础与转场 · primitives.tsx' },
+      { id: 'devices', label: '设备与弹窗 · devices.tsx' },
+      { id: 'hooks', label: '入场 Hooks · hooks.ts' },
+      { id: 'theme', label: '主题规范 · theme.ts' },
+    ];
+
+    const CATALOG = [
+      // --- backgrounds.tsx ---
+      { id: 'TechBackground', isNew: false, name: 'TechBackground', cnName: '科技深空动态背景', category: 'backgrounds', file: 'backgrounds.tsx', desc: '多层径向光晕、缓动网格、呼吸模糊光斑、双对角光线与暗角组成的全屏科技底图。', usedIn: ['dsh-go', 'MotionCatalog'], props: [['frame','number?','useCurrentFrame()','可选受控帧号'],['gridSize','number?','54','网格单格尺寸'],['glowA / glowB','string?','blue / mint','主副光晕色']], code: `import { TechBackground, techTheme } from '../motion';\n\n<TechBackground theme={techTheme} gridSize={54} />` },
+      { id: 'StarField', isNew: false, name: 'StarField', cnName: '脉动漂移星空层', category: 'backgrounds', file: 'backgrounds.tsx', desc: '34 颗确定性分布的三色光点，按正弦相位脉动缩放、明暗闪烁并微微垂直漂移。', usedIn: ['StarryNightFlythrough'], props: [['frame','number?','useCurrentFrame()','可选受控帧号'],['count','number?','34','星点数量'],['colors','[string,string,string]?','3色','星点调色盘']], code: `import { StarField } from '../motion';\n\n<StarField count={34} />` },
+      { id: 'WaterSparkles', isNew: false, name: 'WaterSparkles', cnName: '滤色水面波光', category: 'backgrounds', file: 'backgrounds.tsx', desc: '24 条倾斜模糊光带，采用 screen 混合模式随时间左右轻摆与明暗闪烁。', usedIn: ['StarryNightFlythrough'], props: [['frame','number?','useCurrentFrame()','可选受控帧号'],['count','number?','24','波光条数'],['colors','[string,string]?','暖黄/青蓝','双色波光']], code: `import { WaterSparkles } from '../motion';\n\n<WaterSparkles count={24} />` },
+      { id: 'GrainOverlay', isNew: false, name: 'GrainOverlay', cnName: '微动噪点网格叠层', category: 'backgrounds', file: 'backgrounds.tsx', desc: '低透明度斜向移动细网格叠加径向渐变，为手绘/扁平画面增加质感。', usedIn: ['HandrawStyleIntro'], props: [['frame','number?','useCurrentFrame()','可选受控帧号'],['gridSize','number?','56','网格周期'],['opacity','number?','0.16','不透明度']], code: `import { GrainOverlay } from '../motion';\n\n<GrainOverlay gridSize={56} opacity={0.16} />` },
+      { id: 'ScanlineRadar', isNew: true, name: 'ScanlineRadar', cnName: '科技扫描光束层', category: 'backgrounds', file: 'backgrounds.tsx', desc: '带拖尾渐变的发光激光扫描线在容器内循环扫过，适合叠加在代码框、文档或 AI 分析画面上。', usedIn: ['AI 审查', '文档扫描', 'MotionCatalog'], props: [['frame','number?','useCurrentFrame()','可选受控帧号'],['period','number?','72','单次完整扫描周期帧数'],['color','string?','theme.mint','光束颜色'],['trailHeight','number?','56','拖尾渐变高度']], code: `import { ScanlineRadar, techTheme } from '../motion';\n\n<ScanlineRadar period={72} color={techTheme.mint} />` },
+
+      // --- effects.tsx ---
+      { id: 'Burst', isNew: false, name: 'Burst', cnName: '放射状粒子爆发', category: 'effects', file: 'effects.tsx', desc: '以 origin 为中心向 360° 爆发 28 颗圆点与旋转光条，急加速扩散后缓停渐隐。', usedIn: ['DshPluginsOpening', 'DshPluginsExplainer', 'MotionCatalog'], props: [['start','number','必填','触发爆发帧'],['origin','{x,y}?','{x:540,y:1080}','爆发中心'],['count','number?','28','粒子数量']], code: `import { Burst } from '../motion';\n\n<Burst start={18} origin={{ x: 540, y: 960 }} count={28} />` },
+      { id: 'Sparkle', isNew: false, name: 'Sparkle', cnName: '35° 高光星芒闪烁', category: 'effects', file: 'effects.tsx', desc: '带白色辉光阴影的倾斜细长高光块，24 帧内完成 0 → 1 → 0 脉冲绽放。', usedIn: ['DshPluginsOpening', 'MotionCatalog'], props: [['x / y','number','必填','坐标'],['delay','number','必填','延迟帧'],['frame','number?','useCurrentFrame()','可选受控帧号']], code: `import { Sparkle } from '../motion';\n\n<Sparkle x={120} y={84} delay={15} />` },
+      { id: 'OrbitSparkles', isNew: false, name: 'OrbitSparkles', cnName: '黄金角环绕闪烁粒子', category: 'effects', file: 'effects.tsx', desc: '24 颗粒子按黄金角 2.399 rad 分布，随时间由内向外扩展、缓慢公转并持续闪烁。', usedIn: ['BigFishUpgrade', 'MotionCatalog'], props: [['center','{x,y}?','{x:540,y:1370}','环绕中心'],['count','number?','24','粒子数量'],['startFrame / endFrame','number?','330 / 448','展开帧区间']], code: `import { OrbitSparkles } from '../motion';\n\n<OrbitSparkles center={{ x: 240, y: 180 }} count={24} startFrame={20} endFrame={180} />` },
+      { id: 'AudioWaveform', isNew: true, name: 'AudioWaveform', cnName: '语音律动柱状波形', category: 'effects', file: 'effects.tsx', desc: '24 根谐波驱动的对称音频柱，零音频分析依赖即可配合口播字幕、AI 语音回答或卡点使用。', usedIn: ['AI 语音播报', '口播装饰', 'MotionCatalog'], props: [['frame','number?','useCurrentFrame()','可选受控帧号'],['bars','number?','24','波形柱数量'],['height','number?','72','最大高度（px）'],['speed','number?','0.24','律动频率倍率']], code: `import { AudioWaveform, techTheme } from '../motion';\n\n<AudioWaveform bars={24} height={64} theme={techTheme} />` },
+      { id: 'CameraShake', isNew: true, name: 'CameraShake', cnName: '多频镜头抖动容器', category: 'effects', file: 'effects.tsx', desc: '确定性多频阻尼抖动包装器，在 startFrame → peakFrame → endFrame 区间输出位移与微倾角震动，适合吐槽「难用」、报错冲击与翻车高能节拍。', usedIn: ['AntigravityOpening', '报错冲击', '高能转折'], props: [['startFrame / endFrame','number','必填','抖动起止帧'],['peakFrame','number?','中点','抖动峰值帧'],['intensityX / intensityY','number?','24 / 18','水平与垂直振幅（px）'],['rotateDeg','number?','1.4','最大倾角（deg）']], code: `import { CameraShake } from '../motion';\n\n<CameraShake startFrame={227} endFrame={268} peakFrame={236}>{scene}</CameraShake>` },
+      { id: 'GlitchScanlines', isNew: true, name: 'GlitchScanlines', cnName: '故障扫描撕裂线层', category: 'effects', file: 'effects.tsx', desc: '程序化生成水平红青色差故障撕裂条与白色闪带，零随机抖动风险，与 CameraShake 搭配表现故障/报错氛围。', usedIn: ['AntigravityOpening', '故障转场'], props: [['active','boolean?','true','是否激活'],['count','number?','3','撕裂条数量'],['accentA / accentB','string?','红 / 青','双色差渐变色']], code: `import { GlitchScanlines } from '../motion';\n\n<GlitchScanlines active count={3} />` },
+
+      // --- data.tsx ---
+      { id: 'CountUpNumber', isNew: true, name: 'CountUpNumber', cnName: '数字滚动计数', category: 'data', file: 'data.tsx', desc: '按 cubic-out 缓动从起始值平滑滚动到目标值，支持前后缀、千分位、小数位与等宽数字防抖动。', usedIn: ['性能跑分', 'Token 对比', 'MotionCatalog'], props: [['to / from','number','必填 / 0','目标值与起始值'],['startFrame / duration','number?','0 / 36','动画起止帧数'],['decimals','number?','0','小数位数'],['prefix / suffix','string?',"'' / ''",'前缀与单位后缀']], code: `import { CountUpNumber, techTheme } from '../motion';\n\n<CountUpNumber from={0} to={98.6} decimals={1} suffix="%" theme={techTheme} />` },
+      { id: 'ProgressBar', isNew: true, name: 'ProgressBar', cnName: '发光指标进度条', category: 'data', file: 'data.tsx', desc: '带百分比实时跳动与霓虹渐变填充的指标进度条，适合评测打分、加载与完成度展示。', usedIn: ['评测打分', '加载状态', 'MotionCatalog'], props: [['label / value','string / number','必填','指标名称与百分比(0-100)'],['startFrame / duration','number?','0 / 34','填充起止帧'],['color','string?','theme.mint','进度条高亮色']], code: `import { ProgressBar, techTheme } from '../motion';\n\n<ProgressBar label="推理准确率" value={92} color={techTheme.mint} />` },
+      { id: 'CompareSplitBar', isNew: true, name: 'CompareSplitBar', cnName: '前后对比双柱图', category: 'data', file: 'data.tsx', desc: '自动错峰展开「旧方案 vs 新方案」双横向对比条，并弹簧弹出结论徽章（如 -92.6%）。', usedIn: ['优化对比', '竞品评测', 'MotionCatalog'], props: [['before / after','CompareMetric','必填','{label, value, unit?} 对比双方'],['badgeText','string?','—','结论高亮徽章'],['startFrame','number?','0','起始帧']], code: `import { CompareSplitBar } from '../motion';\n\n<CompareSplitBar\n  before={{ label: '旧流程', value: 135, unit: ' 行' }}\n  after={{ label: '动效复用', value: 10, unit: ' 行' }}\n  badgeText="-92.6%"\n/>` },
+      { id: 'StepFlowTimeline', isNew: true, name: 'StepFlowTimeline', cnName: '多步骤节点推进条', category: 'data', file: 'data.tsx', desc: '横向工作流进度条：连接线按帧延伸，经过每个节点时触发弹簧缩放点亮与标签高亮。', usedIn: ['原理拆解', '步骤导航', 'MotionCatalog'], props: [['steps','string[]','必填','步骤名称数组'],['startFrame / stepDuration','number?','0 / 24','起始帧与单步耗时'],['theme','MotionTheme?','techTheme','配色主题']], code: `import { StepFlowTimeline } from '../motion';\n\n<StepFlowTimeline steps={['目标', '执行', '验证', '交付']} stepDuration={24} />` },
+
+      // --- focus.tsx ---
+      { id: 'FocusBracket', isNew: true, name: 'FocusBracket', cnName: '四角取景框锁定', category: 'focus', file: 'focus.tsx', desc: '四个 L 形角标从外向目标矩形收拢锁定，带呼吸缩放与顶部等宽标签，录屏教程划重点必备。', usedIn: ['界面圈选', '代码行聚焦', 'MotionCatalog'], props: [['rect','{x,y,w,h}','必填','目标区域坐标与宽高'],['label','string?','—','角标上方提示文案'],['startFrame','number?','0','锁定入场帧'],['color','string?','theme.mint','边框色']], code: `import { FocusBracket } from '../motion';\n\n<FocusBracket rect={{ x: 240, y: 180, w: 320, h: 90 }} label="KEY FLAG" />` },
+      { id: 'CalloutBadge', isNew: true, name: 'CalloutBadge', cnName: '引线气泡标注', category: 'focus', file: 'focus.tsx', desc: '锚点涟漪扩散 → SVG 折线绘制 → 说明卡片滑出的三段式联动标注，支持左右双向引出。', usedIn: ['功能指认', '架构解析', 'MotionCatalog'], props: [['anchor','{x,y}','必填','被指向的画面坐标'],['title / sub','string','必填 / 可选','气泡主副文案'],['direction','right | left','right','引线展开方向']], code: `import { CalloutBadge } from '../motion';\n\n<CalloutBadge anchor={{ x: 420, y: 360 }} title="支持热插拔" sub="无需重启主进程" />` },
+      { id: 'SpotlightMask', isNew: true, name: 'SpotlightMask', cnName: '聚光灯暗化聚焦', category: 'focus', file: 'focus.tsx', desc: '压暗周围区域仅以发光圆环照亮核心模块，并支持聚光灯在 from → to 坐标间缓动游走。', usedIn: ['界面导览', '视线引导', '按钮突出'], props: [['from / to','{x,y}','必填 / 同from','起止聚焦中心坐标'],['radius','number?','120','光圈半径（px）'],['dimOpacity','number?','0.72','背景压暗深度']], code: `import { SpotlightMask } from '../motion';\n\n<SpotlightMask from={{ x: 320, y: 260 }} to={{ x: 960, y: 540 }} radius={130} />` },
+      { id: 'CursorClick', isNew: true, name: 'CursorClick', cnName: '模拟鼠标移动与点击', category: 'focus', file: 'focus.tsx', desc: '矢量鼠标指针沿贝塞尔曲线滑向目标按钮，到达瞬间按压缩放并激起扩散波纹。', usedIn: ['SaaS 演示', '交互教学', 'MotionCatalog'], props: [['from / to','{x,y}','必填','起止移动坐标'],['startFrame / clickFrame','number?','0 / 28','出发与触发点击帧'],['rippleColor','string?','theme.mint','波纹颜色']], code: `import { CursorClick } from '../motion';\n\n<CursorClick from={{ x: 180, y: 420 }} to={{ x: 520, y: 310 }} clickFrame={30} />` },
+
+      // --- text.tsx ---
+      { id: 'SectionHeader', isNew: false, name: 'SectionHeader', cnName: '章节标题与眉标组合', category: 'text', file: 'text.tsx', desc: '内置 useEntrance(delay, 20) 弹簧入场，由发光导引线、眉标与主副标题构成。', usedIn: ['dsh-go', 'MotionCatalog'], props: [['eyebrow / title','string / ReactNode','必填','眉标与主标题'],['subtitle','string?','—','副标题'],['delay','number?','0','延迟帧']], code: `import { SectionHeader } from '../motion';\n\n<SectionHeader eyebrow="STEP 01" title="统一动效语言" subtitle="一套参数贯穿全片" />` },
+      { id: 'CaptionTrack', isNew: false, name: 'CaptionTrack', cnName: '关键词高亮字幕轨道', category: 'text', file: 'text.tsx', desc: '按时间段自动切句，每句带 7f 淡入淡出、10f 上浮及正则关键词薄荷绿高亮。', usedIn: ['dsh-go', 'MotionCatalog'], props: [['cues','CaptionCue[]','必填','字幕时间轴数组'],['keywords','string[]?','[]','高亮关键词'],['bottom / fontSize','number?','210 / 43','底部距离与字号']], code: `import { CaptionTrack } from '../motion';\n\n<CaptionTrack cues={cues} keywords={['src/motion']} />` },
+      { id: 'TypewriterText', isNew: true, name: 'TypewriterText', cnName: '打字机逐字敲击', category: 'text', file: 'text.tsx', desc: '按帧精准截取字符配合闪烁光标，零 CSS 动画失步，适合 CLI 命令与 AI Prompt 输入演示。', usedIn: ['终端命令', 'Prompt 输入', 'MotionCatalog'], props: [['text','string','必填','完整目标文本'],['startFrame / framesPerChar','number?','0 / 2','起始帧与单字帧间隔'],['showCursor','boolean?','true','是否显示闪烁光标']], code: `import { TypewriterText } from '../motion';\n\n<TypewriterText text="remotion render MotionCatalog" framesPerChar={2} />` },
+      { id: 'KineticSplitTitle', isNew: true, name: 'KineticSplitTitle', cnName: '遮罩逐词弹射标题', category: 'text', file: 'text.tsx', desc: 'overflow:hidden 遮罩窗口逐词交错从下沿高速滑出，可指定 accentIndex 词块高亮。', usedIn: ['片头主标题', '章节金句', 'MotionCatalog'], props: [['words','string[]','必填','词块数组'],['stagger','number?','5','词间延迟帧数'],['accentIndex','number?','-1','强调高亮词索引']], code: `import { KineticSplitTitle } from '../motion';\n\n<KineticSplitTitle words={['一套动效', '全片通用', '丝滑出片']} accentIndex={2} />` },
+      { id: 'TextScramble', isNew: true, name: 'TextScramble', cnName: '确定性字符解码揭晓', category: 'text', file: 'text.tsx', desc: '从左向右将加密符号逐位解码为目标文字，使用确定性哈希确保多核渲染帧完全一致。', usedIn: ['科技开场', '版本号揭晓', 'MotionCatalog'], props: [['text','string','必填','最终解码文字'],['startFrame / duration','number?','0 / 36','解码区间'],['charset','string?','01#/$%&*+<>[]','乱码字符表']], code: `import { TextScramble } from '../motion';\n\n<TextScramble text="MOTION ENGINE V2" duration={36} />` },
+
+      // --- primitives.tsx ---
+      { id: 'Reveal', isNew: false, name: 'Reveal', cnName: 'Cubic Out 显现容器', category: 'primitives', file: 'primitives.tsx', desc: '12 帧淡入叠加 20 帧 cubic-out 上移 20px，干脆利落适合图文依次显现。', usedIn: ['harness/full', 'MotionCatalog'], props: [['delay','number?','0','延迟帧'],['style','CSSProperties?','—','附加样式']], code: `import { Reveal } from '../motion';\n\n<Reveal delay={10}><h2>核心观点</h2></Reveal>` },
+      { id: 'MarkerHighlight', isNew: false, name: 'MarkerHighlight', cnName: '倾斜马克笔扫光高亮', category: 'primitives', file: 'primitives.tsx', desc: '文字背后倾斜 -1.4° 的圆角荧光底色，16 帧内用 bezier 从左向右扫出。', usedIn: ['DshPluginsOpening', 'codex-body', 'MotionCatalog'], props: [['start','number','必填','扫光起始帧'],['color','string?','#EF6B45','文字高亮色']], code: `import { MarkerHighlight } from '../motion';\n\n<MarkerHighlight start={14}>关键词</MarkerHighlight>` },
+      { id: 'DashedPath', isNew: false, name: 'DashedPath', cnName: '流动虚线连接路径', category: 'primitives', file: 'primitives.tsx', desc: 'SVG 流动虚线（strokeDashoffset = -frame * 1.8），直观呈现数据流向与关联。', usedIn: ['dsh-go', 'MotionCatalog'], props: [['width / height','number','必填','SVG 尺寸'],['d','string','必填','路径 d 属性']], code: `import { DashedPath } from '../motion';\n\n<DashedPath width={430} height={90} d="M 10 68 C 90 8, 230 96, 420 30" />` },
+      { id: 'Panel', isNew: false, name: 'Panel', cnName: '渐变磨砂内容面板', category: 'primitives', file: 'primitives.tsx', desc: '28px 圆角深海渐变底色容器卡片，带柔和阴影与细描边。', usedIn: ['dsh-go', 'MotionCatalog'], props: [['theme','MotionTheme?','techTheme','边框主题'],['background','string?','gradient','自定义背景']], code: `import { Panel } from '../motion';\n\n<Panel style={{ padding: 24 }}>内容</Panel>` },
+      { id: 'Pill', isNew: false, name: 'Pill', cnName: '发光圆点状态胶囊', category: 'primitives', file: 'primitives.tsx', desc: '左侧带 7px 霓虹发光圆点的等宽字体胶囊标签，常用于状态或数量徽章。', usedIn: ['dsh-go', 'MotionCatalog'], props: [['color','string?','theme.mint','主色调'],['theme','MotionTheme?','techTheme','字体主题']], code: `import { Pill } from '../motion';\n\n<Pill>36 COMPONENTS</Pill>` },
+      { id: 'Tag', isNew: false, name: 'Tag', cnName: '纸感可激活方角标签', category: 'primitives', file: 'primitives.tsx', desc: '方正编辑风标签，支持 active 激活态与静默态切换。', usedIn: ['harness/full/design.tsx', 'MotionCatalog'], props: [['active','boolean?','false','是否高亮激活'],['theme','MotionTheme?','paperTheme','默认纸张主题']], code: `import { Tag, paperTheme } from '../motion';\n\n<Tag active theme={paperTheme}>Tool Calling</Tag>` },
+      { id: 'Check', isNew: false, name: 'Check', cnName: '圆形勾选徽章', category: 'primitives', file: 'primitives.tsx', desc: '矢量 SVG 圆形对勾徽章，适合要点清单与验收通过状态。', usedIn: ['harness/full/design.tsx', 'MotionCatalog'], props: [['size','number?','44','图标直径'],['color','string?','#33714C','圆形填充色']], code: `import { Check } from '../motion';\n\n<Check size={36} color="#5EEAD4" />` },
+      { id: 'Arrow', isNew: false, name: 'Arrow', cnName: '水平流程指向箭头', category: 'primitives', file: 'primitives.tsx', desc: '轻量矢量水平箭头，支持任意宽度拉伸用于架构与因果连接。', usedIn: ['harness/full/design.tsx', 'MotionCatalog'], props: [['x / y','number','必填','定位坐标'],['width','number?','150','总长度']], code: `import { Arrow } from '../motion';\n\n<Arrow x={330} y={520} width={110} />` },
+      { id: 'ModelChip', isNew: false, name: 'ModelChip', cnName: '核心模型圆角芯片', category: 'primitives', file: 'primitives.tsx', desc: '以 theme.blue 为底色的双行圆角核心模块卡片，常作 AI 模型中枢节点。', usedIn: ['harness/full/design.tsx'], props: [['size','number?','230','宽度'],['label / sub','string?','MODEL / 理解与决策','主副文案']], code: `import { ModelChip } from '../motion';\n\n<ModelChip x={120} y={80} label="MODEL" />` },
+      { id: 'CardFlip3D', isNew: true, name: 'CardFlip3D', cnName: '3D 透视正反翻转卡片', category: 'primitives', file: 'primitives.tsx', desc: '基于 perspective 与 rotateY(0→180°) 的真 3D 翻牌组件，一镜呈现「误区 → 正解」反转。', usedIn: ['痛点反转', '知识闪卡', 'MotionCatalog'], props: [['front / back','ReactNode','必填','正反面内容'],['flipFrame / duration','number?','36 / 26','翻转起始帧与耗时'],['width / height','number|string?','340 / 200','卡片尺寸']], code: `import { CardFlip3D } from '../motion';\n\n<CardFlip3D flipFrame={36} front={<Before />} back={<After />} />` },
+      { id: 'SlideWipeTransition', isNew: true, name: 'SlideWipeTransition', cnName: '高亮边刃擦除转场', category: 'primitives', file: 'primitives.tsx', desc: '带发光边刃的 clip-path 横向擦除转场，用于在两幕全屏场景之间干净利落地切换。', usedIn: ['章节切换', '前后揭幕', 'MotionCatalog'], props: [['sceneA / sceneB','ReactNode','必填','前后两幕内容'],['startFrame / duration','number?','30 / 22','转场起止区间'],['edgeColor','string?','theme.mint','发光边刃颜色']], code: `import { SlideWipeTransition } from '../motion';\n\n<SlideWipeTransition startFrame={145} duration={20} sceneA={<A />} sceneB={<B />} />` },
+      { id: 'FlingOut', isNew: true, name: 'FlingOut', cnName: '蓄力旋转甩出画面', category: 'primitives', file: 'primitives.tsx', desc: '反向蓄力后高速旋转甩出画外的抛射动效，适合把淘汰的旧方案、竞品 Logo 或槽点卡片一脚踢走。', usedIn: ['AntigravityOpening', '竞品对比', '淘汰旧方案'], props: [['startFrame / duration','number','必填 / 18','甩出起始帧与耗时'],['dx / dy','number?','-1400 / -720','飞出方向位移（px）'],['spinDeg','number?','-520','飞出旋转角度（deg）']], code: `import { FlingOut } from '../motion';\n\n<FlingOut startFrame={73} dx={-1450} dy={-760} spinDeg={-520}><Card /></FlingOut>` },
+
+      // --- devices.tsx ---
+      { id: 'BrowserWindow', isNew: false, name: 'BrowserWindow', cnName: '桌面浏览器窗口框架', category: 'devices', file: 'devices.tsx', desc: '带 macOS 红黄绿圆点与等宽 URL 标题栏的桌面浏览器容器。', usedIn: ['dsh-go', 'MotionCatalog'], props: [['title','string','必填','顶部地址栏标题'],['contentStyle','CSSProperties?','—','内容区样式']], code: `import { BrowserWindow } from '../motion';\n\n<BrowserWindow title="motion.local / catalog">{children}</BrowserWindow>` },
+      { id: 'PhoneFrame', isNew: false, name: 'PhoneFrame', cnName: '9:16 竖屏手机样机框', category: 'devices', file: 'devices.tsx', desc: '精准 1602:720 比例的深色窄边框手机壳，带侧键与霓虹环境背光。', usedIn: ['dsh-go', 'MotionCatalog'], props: [['width','number','必填','宽度（高度按比例自适应）'],['glow','string?','theme.blue','环境背光色']], code: `import { PhoneFrame } from '../motion';\n\n<PhoneFrame width={188}>{screen}</PhoneFrame>` },
+      { id: 'NotificationToast', isNew: true, name: 'NotificationToast', cnName: '系统消息通知弹窗', category: 'devices', file: 'devices.tsx', desc: '拟物系统级 Toast：弹簧滑入，底部倒计时条走完后自动淡出，适合完成提示与状态推送。', usedIn: ['任务完成提示', '插件安装反馈', 'MotionCatalog'], props: [['title / body','string','必填 / 可选','通知标题与副文案'],['startFrame / holdFrames','number?','0 / 60','弹出帧与停留时长'],['accent','string?','theme.mint','图标与进度条主色']], code: `import { NotificationToast } from '../motion';\n\n<NotificationToast title="导出完成" body="out/demo.mp4 · 14.2 MB" startFrame={10} />` },
+      { id: 'PiPMorphFrame', isNew: true, name: 'PiPMorphFrame', cnName: '全屏转角落蒙版小窗', category: 'devices', file: 'devices.tsx', desc: '单路人像容器从全屏无缝缩放并蒙版为角落圆形/圆角小窗，支持随情绪切换发光环颜色、角标胶囊与同步抖动。', usedIn: ['AntigravityOpening', '口播开场转画中画'], props: [['morphStart / morphEnd','number','必填','缩放过渡起止帧'],['targetRect','{left,top,width,height}?','右上角 300²','目标小窗坐标尺寸'],['ringColor / badgeLabel','string?','mint / —','光环色与底部状态胶囊']], code: `import { PiPMorphFrame } from '../motion';\n\n<PiPMorphFrame morphStart={29} morphEnd={43} ringColor="#4285F4" badgeLabel="DEERLU">{video}</PiPMorphFrame>` },
+
+      // --- hooks.ts (+ primitives.tsx useSectionEntrance) ---
+      { id: 'useEntrance', isNew: false, name: 'useEntrance', cnName: '弹簧上浮淡入 Hook', category: 'hooks', file: 'hooks.ts', desc: '统一过阻尼弹簧参数（damping:100, stiffness:150, mass:0.8）输出 progress、opacity 与 translate。', usedIn: ['dsh-go', 'CodexSkillsTutorial', 'SectionHeader'], props: [['delay','number?','0','延迟帧'],['distance','number?','28','初始垂直位移（px）']], code: `import { useEntrance } from '../motion';\n\nconst entrance = useEntrance(8, 28);\nreturn <div style={{ ...entrance }}>内容</div>;` },
+      { id: 'useStaggeredEntrance', isNew: false, name: 'useStaggeredEntrance', cnName: '交错队列入场 Hook', category: 'hooks', file: 'hooks.ts', desc: '按 index * step 自动计算延迟帧，让多张卡片/列表项节奏统一地错峰入场。', usedIn: ['dsh-go'], props: [['index','number','必填','队列序号'],['step / distance','number?','5 / 28','帧间隔与位移']], code: `import { useStaggeredEntrance } from '../motion';\n\nconst style = useStaggeredEntrance(index, 5, 28);` },
+      { id: 'useSceneFade', isNew: false, name: 'useSceneFade', cnName: '场景首尾淡入淡出 Hook', category: 'hooks', file: 'hooks.ts', desc: '为整段 Sequence 提供对称的开头淡入与结尾淡出不透明度曲线。', usedIn: ['dsh-go', 'CodexSkillsTutorial'], props: [['durationInFrames','number','必填','场景总帧数'],['fade','number?','8','淡入淡出帧数']], code: `import { useSceneFade } from '../motion';\n\nconst opacity = useSceneFade(120, 12);` },
+      { id: 'useSectionEntrance', isNew: false, name: 'useSectionEntrance', cnName: '章节轻量入场 Hook', category: 'hooks', file: 'primitives.tsx', desc: '等价于 useEntrance(0, 20)，专为标题块提供的 20px 轻量克制入场预设。', usedIn: ['dsh-go'], props: [['参数','无','delay=0, distance=20','零配置快捷预设']], code: `import { useSectionEntrance } from '../motion';\n\nconst enter = useSectionEntrance();` },
+
+      // --- theme.ts ---
+      { id: 'MotionTheme', isNew: false, name: 'techTheme / paperTheme / varietyTheme', cnName: '三套主题色彩与字体规范', category: 'theme', file: 'theme.ts', desc: '内置深色科技风（techTheme）、浅色纸张风（paperTheme）与新波普综艺风（varietyTheme）三套完整设计 Token。', usedIn: ['所有 src/motion 组件'], props: [['bg / panel / ink / muted','string','—','底色与文字层级'],['accent / blue / mint / line','string','—','强调色与描边'],['yellow / coral / arenaBg','string?','varietyTheme','综艺风亮黄、珊瑚红与深色Arena底']], code: `import { techTheme, paperTheme, varietyTheme, type MotionTheme } from '../motion';` },
+
+      // --- 综艺与专题沉淀扩展 ---
+      { id: 'VarietyBackdrop', isNew: true, name: 'VarietyBackdrop', cnName: '新波普 Studio / Arena 双舞台背景', category: 'backgrounds', file: 'backgrounds.tsx', desc: '支持浅色波点演播厅（含漂浮几何与顶部跑马灯）与深色 Arena 竞技场双舞台背景切换。', usedIn: ['gpt-vs-gemini', 'fronted-web-recommend'], props: [['variant',"'studio' | 'arena'",'studio','浅色演播厅或深色剧场模式'],['marqueeText','string?','默认标语','顶部黑底黄字跑马灯文案'],['showMarquee','boolean?','true','是否显示顶部跑马灯']], code: `import { VarietyBackdrop, varietyTheme } from '../motion';\n\n<VarietyBackdrop variant="studio" marqueeText="★ NEO-POP STUDIO ★" theme={varietyTheme} />` },
+      { id: 'ConfettiBurst', isNew: true, name: 'ConfettiBurst', cnName: '新波普彩纸抛物爆发', category: 'effects', file: 'effects.tsx', desc: '带粗黑描边的矢量矩形与圆点彩纸从中心爆开并受重力下坠渐隐，适合结论揭晓与综艺卡点。', usedIn: ['gpt-vs-gemini', 'fronted-web-recommend'], props: [['startFrame','number','必填','触发爆发帧'],['originX / originY','number?','960 / 540','爆发原点坐标'],['duration / count','number?','42 / 18','持续帧数与彩纸数量']], code: `import { ConfettiBurst } from '../motion';\n\n<ConfettiBurst startFrame={12} originX={960} originY={540} />` },
+      { id: 'PopCard', isNew: true, name: 'PopCard', cnName: '粗描边硬投影综艺卡片', category: 'primitives', file: 'primitives.tsx', desc: '新粗野主义 3.5px 粗墨线描边 + 硬边偏移投影卡片容器，是综艺风主内容卡基础底座。', usedIn: ['gpt-vs-gemini', 'fronted-web-recommend'], props: [['bg / accentBorder','string?','panel / ink','填充背景与描边色'],['shadow',"'lg' | 'sm'",'lg','8px 或 5px 硬边偏移阴影'],['radius','number?','22','圆角半径（px）']], code: `import { PopCard, varietyTheme } from '../motion';\n\n<PopCard shadow="lg" theme={varietyTheme} style={{ padding: 28 }}>{children}</PopCard>` },
+      { id: 'VarietyStamp', isNew: true, name: 'VarietyStamp', cnName: '弹跳倾斜综艺印章', category: 'primitives', file: 'primitives.tsx', desc: '从 1.3 倍过冲弹簧砸入并微倾斜的粗描边结论印章徽章，可附带副标题标签。', usedIn: ['gpt-vs-gemini', 'fronted-web-recommend'], props: [['text / subtext','string / string?','必填 / 可选','印章主副文案'],['bg / rotateDeg','string / number?','coral / -3.5','背景色与倾斜角'],['startFrame','number?','0','砸入起始帧']], code: `import { VarietyStamp } from '../motion';\n\n<VarietyStamp text="真香推荐!" subtext="0 API KEY" startFrame={10} />` },
+      { id: 'VarietyTransitionCard', isNew: true, name: 'VarietyTransitionCard', cnName: '斜切条纹综艺过场卡', category: 'primitives', file: 'primitives.tsx', desc: '深色 Arena 底配合左右斜切亮黄与主题色带滑入、可选彩纸爆发与倾斜居中 PopCard 章节卡。', usedIn: ['gpt-vs-gemini', 'fronted-web-recommend'], props: [['eyebrow / title','string','必填','章节眉标与主标题'],['subtitle / accent','string?','可选 / blue','副标题与主题强调色'],['durationFrames / showConfetti','number / boolean?','45 / true','卡片时长与彩纸开关']], code: `import { VarietyTransitionCard } from '../motion';\n\n<VarietyTransitionCard eyebrow="STEP 02" title="素材全自动采集" subtitle="3 个开源 Skill" />` },
+      { id: 'ChapterSlamCard', isNew: true, name: 'ChapterSlamCard', cnName: '巨型水印章节重击转场卡', category: 'primitives', file: 'primitives.tsx', desc: '深空点阵底+径向聚光+横向漂移巨型序号水印+弹簧重击标题与霓虹渐变扩展下划线。', usedIn: ['antigravity-body'], props: [['index / eyebrow / title','string','必填','水印序号、眉标与大标题'],['subtitle / accent','string?','可选 / mint','副标题与聚光强调色'],['durationFrames','number?','45','总时长帧数']], code: `import { ChapterSlamCard } from '../motion';\n\n<ChapterSlamCard index="02" eyebrow="PART TWO" title="核心工作流" subtitle="WORKFLOW OVERVIEW" />` },
+      { id: 'PipelineRibbon', isNew: true, name: 'PipelineRibbon', cnName: '多阶段流水线状态顶栏', category: 'data', file: 'data.tsx', desc: '横向排列的多步骤综艺胶囊条，自动区分已完成（✓）、当前进行中（高亮抬升）与未开始状态。', usedIn: ['fronted-web-recommend'], props: [['steps','PipelineRibbonStep[]','必填','{num, label, color?} 步骤数组'],['activeStep','number','必填','当前激活步骤序号（从 1 开始）'],['dark','boolean?','false','是否适配深色 Arena 舞台']], code: `import { PipelineRibbon } from '../motion';\n\n<PipelineRibbon activeStep={3} steps={[{num:'01',label:'选题'},{num:'02',label:'素材'},{num:'03',label:'写稿'}]} />` },
+      { id: 'TerminalWindow', isNew: true, name: 'TerminalWindow', cnName: '动态终端窗口组件', category: 'devices', file: 'devices.tsx', desc: '带 macOS 红黄绿圆点、Git 分支路径提示、命令输入行、进度条、旋转 Braille Spinner 与闪烁光标的终端框。', usedIn: ['opencode-go'], props: [['title / cwd / branch','string?','terminal / ~/project / main','顶栏标题与路径分支'],['command / statusText','string?','—','执行命令与状态说明'],['progress / showSpinner','number / boolean?','— / false','进度百分比与旋转加载符']], code: `import { TerminalWindow } from '../motion';\n\n<TerminalWindow title="opencode" command="opencode run 'refactor'" progress={64} showSpinner statusText="streaming tokens..." />` },
+      { id: 'BrowserShowcase', isNew: true, name: 'BrowserShowcase', cnName: '推进缩放与双页切换浏览器框', category: 'devices', file: 'devices.tsx', desc: '支持硬投影综艺浅色/霓虹深色边框、随帧缓慢推进放大（zoomTo）以及在指定帧交叉淡入切换第二页面。', usedIn: ['fronted-web-recommend'], props: [['url / content','string / ReactNode','必填','主地址栏与主画面内容'],['secondaryUrl / secondaryContent','string / ReactNode?','—','切换后的第二页面'],['switchAtFrame / zoomTo','number?','180 / 1.032','切换帧与缩放倍率']], code: `import { BrowserShowcase } from '../motion';\n\n<BrowserShowcase url="https://aihot.news" content={<PageA />} secondaryContent={<PageB />} switchAtFrame={90} />` },
+      { id: 'ActionCallout', isNew: true, name: 'ActionCallout', cnName: '角落操作提示浮动卡', category: 'focus', file: 'focus.tsx', desc: '深色磨砂圆角卡片配发光状态点、等宽眉标与高对比操作说明，12 帧内淡入上浮 12px 提示重点操作。', usedIn: ['codex-tutorial'], props: [['title / body','string','必填','顶部状态眉标与操作正文'],['accent / delay','string / number?','theme.mint / 0','强调色与延迟帧'],['width','number?','360','卡片宽度（px）']], code: `import { ActionCallout } from '../motion';\n\n<ActionCallout title="NEXT STEP" body="复制生成的 API Key 并妥善保存" />` },
+      { id: 'ScreenshotZoom', isNew: true, name: 'ScreenshotZoom', cnName: '高清截图局部裁切与推拉视口', category: 'focus', file: 'focus.tsx', desc: '基于原始分辨率精准裁切截图局部区域，并支持从起始视口 (x,y,scale) 平滑推拉缩放到目标区域 (toX,toY,toScale)。', usedIn: ['opencode-go'], props: [['naturalWidth / naturalHeight','number','必填','原图自然宽高'],['x / y / scale','number','必填','初始偏移坐标与缩放倍数'],['toX / toY / toScale','number?','可选','目标平滑推拉坐标与缩放']], code: `import { ScreenshotZoom } from '../motion';\n\n<ScreenshotZoom naturalWidth={1920} naturalHeight={1080} x={120} y={80} scale={1.2} toScale={1.5} width={640} height={360}>{img}</ScreenshotZoom>` },
+      { id: 'VarietyCaptionBar', isNew: true, name: 'VarietyCaptionBar', cnName: '综艺底栏黄边胶囊多色字幕', category: 'text', file: 'text.tsx', desc: '1920×1080 规范底栏字幕（#14151F 黑底 + 亮黄粗边框 + 硬投影），支持时间轴 cues 与多关键词独立配色高亮。', usedIn: ['fronted-web-recommend', 'gpt-vs-gemini'], props: [['cues / text','VarietyCaptionCue[] / string','二选一','时间轴字幕数组或单句文本'],['keywordRules','KeywordColorRule[]?','[]','关键词高亮规则数组'],['bottom / fontSize','number?','52 / 40','底边距与字号']], code: `import { VarietyCaptionBar } from '../motion';\n\n<VarietyCaptionBar text="把选题到配图串成自动化工作流" keywordRules={[{pattern:'自动化工作流',color:'#00C28A'}]} />` },
+    ];
+
+    // =========================================================
+    // 4. App State
+    // =========================================================
+    const state = {
+      playing: true,
+      globalFrame: 0,
+      speed: 1,
+      themeKey: 'tech',
+      sourceFilter: 'all',
+      category: 'all',
+      search: '',
+      cardOffsets: {},
+      tagInteractiveActive: true,
+      modalItemId: null,
+      lastTimestamp: performance.now(),
+    };
+
+    const getTheme = () => THEMES[state.themeKey];
+    const getLocalFrame = (id) => {
+      const offset = state.cardOffsets[id] || 0;
+      const diff = (state.globalFrame - offset) % TOTAL_FRAMES;
+      return diff < 0 ? diff + TOTAL_FRAMES : diff;
+    };
+
+    const SCRAMBLE_GLYPHS = '01#/$%&*+<>[]';
+    const CAPTION_CUES = [
+      { start: 0, dur: 60, text: '所有可复用动效统一收纳在 src/motion 目录。' },
+      { start: 60, dur: 60, text: '新增 data 与 focus 等 16 个高频组件，统一从 ../motion 导出。' },
+      { start: 120, dur: 60, text: '可一键切换 techTheme 与 paperTheme 配色。' },
+    ];
+    const CAPTION_KEYWORDS = ['src/motion', 'data', 'focus', '../motion', 'techTheme', 'paperTheme'];
+    function formatCaptionHtml(text, mintColor) {
+      const re = new RegExp(`(${CAPTION_KEYWORDS.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'g');
+      return text.split(re).map(p => CAPTION_KEYWORDS.includes(p)
+        ? `<span class="mono" style="color:${mintColor};font-weight:700;">${p}</span>` : p
+      ).join('');
+    }
+
+    // =========================================================
+    // 5. Stage Builders & Updaters
+    // =========================================================
+    function buildStage(container, itemId, isLarge = false) {
+      container.innerHTML = '';
+      const s = isLarge ? 1.25 : 1;
+      const t = getTheme();
+      const mintOrBlue = t.key === 'tech' ? t.mint : t.blue;
+      container.style.fontFamily = t.fontFamily;
+
+      switch (itemId) {
+        case 'CountUpNumber':
+          container.innerHTML = `<div style="position:absolute;inset:0;background:${t.bg};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:16px;"><div class="mono" style="font-size:${10.5*s}px;letter-spacing:2px;color:${t.accent};">GENERATION SPEED</div><div data-el="cu-num" class="mono" style="font-size:${40*s}px;font-weight:800;font-variant-numeric:tabular-nums;color:${t.ink};line-height:1;">0.0%</div><div data-el="cu-sub" class="mono" style="font-size:${12*s}px;color:${mintOrBlue};">+0 tok/s</div></div>`;
+          break;
+        case 'ProgressBar':
+          container.innerHTML = `<div style="position:absolute;inset:0;background:${t.bg};display:flex;flex-direction:column;justify-content:center;gap:${16*s}px;padding:${20*s}px ${22*s}px;">${[{l:'代码准确率 Accuracy',v:94,c:mintOrBlue},{l:'上下文命中率 Recall',v:82,c:t.blue}].map((b,i)=>`<div><div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:${12*s}px;"><span style="color:${t.ink};font-weight:700;">${b.l}</span><span data-pb-txt="${i}" class="mono" style="color:${b.c};font-weight:700;">0%</span></div><div style="height:${9*s}px;border-radius:99px;background:${t.lineStrong};overflow:hidden;"><div data-pb-fill="${i}" data-target="${b.v}" style="height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,${t.blue},${b.c});box-shadow:0 0 14px ${b.c}88;"></div></div></div>`).join('')}</div>`;
+          break;
+        case 'CompareSplitBar':
+          container.innerHTML = `<div style="position:absolute;inset:0;background:${t.bg};display:flex;flex-direction:column;justify-content:center;gap:${12*s}px;padding:${18*s}px ${22*s}px;"><div style="display:flex;justify-content:space-between;align-items:center;"><span class="mono" style="font-size:${10.5*s}px;color:${t.muted};letter-spacing:1.5px;">BEFORE VS AFTER</span><span data-el="cs-badge" class="mono" style="padding:3px 10px;border-radius:99px;background:${mintOrBlue}22;color:${mintOrBlue};font-size:${11*s}px;font-weight:800;">-92.6% 代码量</span></div><div><div style="display:flex;justify-content:space-between;font-size:${11.5*s}px;color:${t.muted};margin-bottom:5px;"><span>传统手工编排</span><span data-el="cs-v1" class="mono">0 行</span></div><div style="height:${10*s}px;border-radius:99px;background:${t.line};"><div data-el="cs-b1" style="height:100%;width:0%;border-radius:99px;background:${t.muted};"></div></div></div><div><div style="display:flex;justify-content:space-between;font-size:${11.5*s}px;color:${t.ink};font-weight:700;margin-bottom:5px;"><span>Motion 复用组件</span><span data-el="cs-v2" class="mono" style="color:${mintOrBlue};">0 行</span></div><div style="height:${10*s}px;border-radius:99px;background:${t.line};"><div data-el="cs-b2" style="height:100%;width:0%;border-radius:99px;background:${mintOrBlue};box-shadow:0 0 12px ${mintOrBlue}88;"></div></div></div></div>`;
+          break;
+        case 'StepFlowTimeline':
+          container.innerHTML = `<div style="position:absolute;inset:0;background:${t.bg};display:flex;align-items:center;justify-content:center;padding:0 ${24*s}px;"><div style="position:relative;width:100%;display:flex;justify-content:space-between;align-items:center;"><div style="position:absolute;left:16px;right:16px;top:${15*s}px;height:3px;background:${t.lineStrong};"></div><div data-el="sf-line" style="position:absolute;left:16px;top:${15*s}px;height:3px;width:0%;background:${mintOrBlue};box-shadow:0 0 10px ${mintOrBlue};"></div>${['目标','执行','验证','交付'].map((st,i)=>`<div style="position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:8px;"><div data-sf-node="${i}" class="mono" style="width:${30*s}px;height:${30*s}px;border-radius:99px;display:flex;align-items:center;justify-content:center;font-size:${12*s}px;font-weight:800;border:2px solid ${t.lineStrong};background:${t.panel};color:${t.muted};">${i+1}</div><span data-sf-lbl="${i}" style="font-size:${12*s}px;color:${t.muted};font-weight:600;">${st}</span></div>`).join('')}</div></div>`;
+          break;
+        case 'FocusBracket':
+          container.innerHTML = `<div style="position:absolute;inset:0;background:${t.bg};display:flex;align-items:center;justify-content:center;padding:20px;"><div style="width:78%;height:68%;border-radius:12px;border:1px solid ${t.line};background:${t.panel};padding:14px;display:flex;flex-direction:column;justify-content:space-between;"><div style="display:flex;gap:6px;"><span style="width:28%;height:8px;border-radius:4px;background:${t.lineStrong};"></span><span style="width:18%;height:8px;border-radius:4px;background:${t.line};"></span></div><div style="position:relative;padding:${10*s}px ${14*s}px;border-radius:8px;background:${t.blue}18;border:1px solid ${t.blue}44;"><div class="mono" style="font-size:${12*s}px;color:${t.ink};font-weight:700;">--concurrency=4 --crf=18</div><div data-el="fb-wrap" style="position:absolute;inset:-6px;pointer-events:none;"><div class="mono" style="position:absolute;top:-22px;left:0;padding:2px 8px;border-radius:5px;background:${mintOrBlue};color:#060B16;font-size:10px;font-weight:800;">KEY FLAG</div><svg data-el="fb-svg" style="position:absolute;inset:-16px;width:calc(100% + 32px);height:calc(100% + 32px);overflow:visible;"></svg></div></div><div style="height:8px;width:62%;border-radius:4px;background:${t.line};"></div></div></div>`;
+          break;
+        case 'CalloutBadge':
+          container.innerHTML = `<div style="position:absolute;inset:0;background:${t.bg};overflow:hidden;"><div style="position:absolute;left:16%;top:54%;width:38%;height:34%;border-radius:10px;border:1px solid ${t.lineStrong};background:${t.panel};display:flex;align-items:center;justify-content:center;"><span class="mono" style="font-size:${11*s}px;color:${t.muted};">Plugin Slot</span></div><div style="position:absolute;left:35%;top:62%;"><div data-el="cb-ring" style="position:absolute;left:-14px;top:-14px;width:28px;height:28px;border-radius:99px;border:2px solid ${mintOrBlue};"></div><div style="position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:99px;background:${mintOrBlue};box-shadow:0 0 12px ${mintOrBlue};"></div><svg width="90" height="58" style="position:absolute;left:0;top:-48px;overflow:visible;"><path data-el="cb-line" d="M 0 48 L 32 14 H 86" fill="none" stroke="${mintOrBlue}" stroke-width="2.4" stroke-dasharray="120" stroke-dashoffset="120" stroke-linecap="round"/></svg><div data-el="cb-card" style="position:absolute;left:88px;top:-64px;padding:${8*s}px ${12*s}px;border-radius:10px;background:${t.panel};border:1px solid ${mintOrBlue}66;white-space:nowrap;box-shadow:0 12px 28px rgba(0,0,0,0.3);"><div style="font-size:${12.5*s}px;font-weight:800;color:${t.ink};">支持热插拔</div><div style="font-size:${10.5*s}px;color:${t.muted};margin-top:2px;">无需重启主服务</div></div></div></div>`;
+          break;
+        case 'SpotlightMask':
+          container.innerHTML = `<div style="position:absolute;inset:0;background:${t.panel};display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:18px;">${['Prompt','Context','Tool Call','Memory','Sandbox','Deploy'].map(l=>`<div style="border-radius:10px;border:1px solid ${t.lineStrong};background:${t.bg};display:flex;align-items:center;justify-content:center;color:${t.ink};font-size:${12*s}px;font-weight:700;">${l}</div>`).join('')}<div data-el="spot-mask" style="position:absolute;inset:0;pointer-events:none;"></div><div data-el="spot-ring" style="position:absolute;width:${92*s}px;height:${92*s}px;border-radius:999px;border:1.5px solid ${mintOrBlue}99;box-shadow:0 0 22px ${mintOrBlue}44;pointer-events:none;transform:translate(-50%,-50%);"></div></div>`;
+          break;
+        case 'CursorClick':
+          container.innerHTML = `<div style="position:absolute;inset:0;background:${t.bg};display:flex;align-items:center;justify-content:center;"><div data-el="cc-btn" style="padding:${10*s}px ${22*s}px;border-radius:10px;background:${t.blue};color:#FFF;font-size:${13*s}px;font-weight:700;box-shadow:0 10px 26px ${t.blue}44;">渲染 1080p MP4</div><div data-el="cc-cur" style="position:absolute;left:0;top:0;pointer-events:none;"><div data-el="cc-rip" style="position:absolute;left:-20px;top:-20px;width:40px;height:40px;border-radius:99px;border:2px solid ${mintOrBlue};opacity:0;"></div><svg data-el="cc-svg" width="${24*s}" height="${24*s}" viewBox="0 0 24 24" style="transform-origin:top left;filter:drop-shadow(0 3px 6px rgba(0,0,0,0.45));"><path d="M4 3L20 11L12.5 13.2L10 20.5L4 3Z" fill="#FFF" stroke="#0B1220" stroke-width="1.6" stroke-linejoin="round"/></svg></div></div>`;
+          break;
+        case 'TypewriterText':
+          container.innerHTML = `<div style="position:absolute;inset:0;background:${t.bg};display:flex;align-items:center;justify-content:center;padding:18px;"><div style="width:90%;padding:${14*s}px ${16*s}px;border-radius:12px;border:1px solid ${t.lineStrong};background:${t.panel};"><div class="mono" style="font-size:10px;color:${t.muted};margin-bottom:8px;">TERMINAL · BASH</div><div class="mono" style="font-size:${13.5*s}px;color:${t.ink};display:flex;align-items:center;min-height:22px;word-break:break-all;"><span style="color:${mintOrBlue};margin-right:6px;">$</span><span data-el="tw-txt"></span><span data-el="tw-cur" style="display:inline-block;width:8px;height:15px;margin-left:3px;background:${mintOrBlue};"></span></div></div></div>`;
+          break;
+        case 'KineticSplitTitle':
+          container.innerHTML = `<div style="position:absolute;inset:0;background:${t.bg};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:16px;"><div style="display:flex;flex-wrap:wrap;justify-content:center;gap:${10*s}px;font-size:${26*s}px;font-weight:900;">${['一套动效','全片通用','丝滑出片'].map((w,i)=>`<span style="display:inline-block;overflow:hidden;padding-bottom:3px;"><span data-ks="${i}" style="display:inline-block;color:${i===2?mintOrBlue:t.ink};">${w}</span></span>`).join('')}</div><div class="mono" style="font-size:10.5px;color:${t.muted};margin-top:8px;">OVERFLOW MASK · STAGGER 5F</div></div>`;
+          break;
+        case 'TextScramble':
+          container.innerHTML = `<div style="position:absolute;inset:0;background:${t.bg};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:16px;"><div class="mono" style="font-size:10px;letter-spacing:2.4px;color:${t.muted};">DETERMINISTIC DECODE</div><div data-el="sc-txt" class="mono" style="font-size:${22*s}px;font-weight:800;letter-spacing:2px;color:${mintOrBlue};"></div></div>`;
+          break;
+        case 'ScanlineRadar':
+          container.innerHTML = `<div style="position:absolute;inset:0;background:${t.bg};display:flex;align-items:center;justify-content:center;padding:18px;overflow:hidden;"><div style="width:86%;padding:14px;border-radius:12px;border:1px solid ${t.lineStrong};background:${t.panel};display:flex;flex-direction:column;gap:8px;"><div class="mono" style="font-size:${11*s}px;color:${t.accent};">// AI Code Inspection</div><div style="height:8px;width:82%;border-radius:4px;background:${t.lineStrong};"></div><div style="height:8px;width:64%;border-radius:4px;background:${t.line};"></div><div style="height:8px;width:74%;border-radius:4px;background:${t.line};"></div></div><div data-el="scan-beam" style="position:absolute;left:0;right:0;height:${46*s}px;background:linear-gradient(180deg,transparent 0%,${mintOrBlue}35 93%,${mintOrBlue} 100%);box-shadow:0 2px 14px ${mintOrBlue}88;pointer-events:none;"></div></div>`;
+          break;
+        case 'AudioWaveform': {
+          let bars = '';
+          for (let i = 0; i < 24; i++) bars += `<div data-aw="${i}" style="width:${4.5*s}px;height:14px;border-radius:99px;background:linear-gradient(180deg,${mintOrBlue},${t.blue});"></div>`;
+          container.innerHTML = `<div style="position:absolute;inset:0;background:${t.bg};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;"><div style="display:flex;align-items:center;gap:${4*s}px;height:${72*s}px;">${bars}</div><div class="mono" style="font-size:10.5px;color:${t.muted};letter-spacing:1.8px;">VOICEOVER EQUALIZER · 24 BARS</div></div>`;
+          break;
+        }
+        case 'CardFlip3D':
+          container.innerHTML = `<div style="position:absolute;inset:0;background:${t.bg};display:flex;align-items:center;justify-content:center;perspective:800px;"><div data-el="cf-inner" style="position:relative;width:72%;height:66%;transform-style:preserve-3d;"><div style="position:absolute;inset:0;backface-visibility:hidden;border-radius:16px;border:1px solid ${t.lineStrong};background:${t.panel};display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px;text-align:center;"><span class="mono" style="font-size:10px;color:#EF6B45;">BEFORE · 痛点</span><div style="font-size:${16*s}px;font-weight:800;color:${t.ink};margin-top:6px;">重复复制动画代码</div></div><div style="position:absolute;inset:0;backface-visibility:hidden;transform:rotateY(180deg);border-radius:16px;border:1px solid ${mintOrBlue}88;background:linear-gradient(145deg,${t.blue},${t.panel});display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px;text-align:center;color:#FFF;"><span class="mono" style="font-size:10px;color:#5EEAD4;">AFTER · 方案</span><div style="font-size:${16*s}px;font-weight:800;margin-top:6px;">一行组件跨项目复用</div></div></div></div>`;
+          break;
+        case 'SlideWipeTransition':
+          container.innerHTML = `<div style="position:absolute;inset:0;overflow:hidden;"><div style="position:absolute;inset:0;background:#111A2D;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#F5F7FF;"><span class="mono" style="font-size:11px;color:#91A0C0;">SCENE A</span><div style="font-size:${22*s}px;font-weight:800;margin-top:4px;">第一幕：提出问题</div></div><div data-el="sw-b" style="position:absolute;inset:0;background:linear-gradient(135deg,#1D357A,#0D172B);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#FFF;clip-path:inset(0 100% 0 0);"><span class="mono" style="font-size:11px;color:#5EEAD4;">SCENE B</span><div style="font-size:${22*s}px;font-weight:800;margin-top:4px;">第二幕：揭晓解法</div></div><div data-el="sw-edge" style="position:absolute;top:0;bottom:0;left:0%;width:3px;background:#5EEAD4;box-shadow:0 0 18px #5EEAD4;opacity:0;"></div></div>`;
+          break;
+        case 'NotificationToast':
+          container.innerHTML = `<div style="position:absolute;inset:0;background:${t.bg};display:flex;align-items:flex-start;justify-content:flex-end;padding:${16*s}px;"><div data-el="nt-box" style="width:82%;border-radius:14px;overflow:hidden;background:${t.panel};border:1px solid ${t.lineStrong};box-shadow:0 16px 40px rgba(0,0,0,0.35);"><div style="padding:${11*s}px ${13*s}px;display:flex;gap:10px;align-items:center;"><div style="width:${26*s}px;height:${26*s}px;border-radius:8px;background:${mintOrBlue}22;color:${mintOrBlue};display:flex;align-items:center;justify-content:center;font-weight:900;flex-shrink:0;">✓</div><div style="min-width:0;"><div style="color:${t.ink};font-weight:700;font-size:${12.5*s}px;">渲染导出完成</div><div style="color:${t.muted};font-size:${11*s}px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">out/demo-1080p.mp4 · 14.2 MB</div></div></div><div data-el="nt-bar" style="height:3px;width:100%;background:${mintOrBlue};"></div></div></div>`;
+          break;
+        case 'TechBackground':
+          container.innerHTML = `<div style="position:absolute;inset:0;background:#060B16;overflow:hidden;"><div style="position:absolute;inset:0;background-image:radial-gradient(circle at 18% 8%,rgba(77,104,255,0.34),transparent 34%),radial-gradient(circle at 88% 74%,rgba(42,199,186,0.18),transparent 36%),radial-gradient(circle at 52% 46%,rgba(17,37,91,0.5),transparent 56%),linear-gradient(180deg,#070C18 0%,#060B16 55%,#08101F 100%);"></div><div data-el="grid" style="position:absolute;inset:0;background-image:linear-gradient(rgba(123,151,224,0.12) 1px,transparent 1px),linear-gradient(90deg,rgba(123,151,224,0.12) 1px,transparent 1px);background-size:28px 28px;opacity:0.42;mask-image:radial-gradient(circle at 50% 38%,rgba(0,0,0,0.95),transparent 80%);-webkit-mask-image:radial-gradient(circle at 50% 38%,rgba(0,0,0,0.95),transparent 80%);"></div><div data-el="orbA" style="position:absolute;width:240px;height:240px;border-radius:999px;left:-90px;top:38%;background:radial-gradient(circle,rgba(71,105,255,0.34) 0%,rgba(71,105,255,0) 68%);filter:blur(12px);"></div><div data-el="orbB" style="position:absolute;width:210px;height:210px;border-radius:999px;right:-80px;bottom:8%;background:radial-gradient(circle,rgba(48,224,202,0.24) 0%,rgba(48,224,202,0) 70%);filter:blur(14px);"></div><div style="position:absolute;width:180%;height:2px;left:-40%;top:36%;transform:rotate(-21deg);background:linear-gradient(90deg,transparent,rgba(132,158,255,0.22) 30%,rgba(94,234,212,0.32) 50%,transparent 74%);opacity:0.65;"></div></div>`;
+          break;
+        case 'StarField': {
+          const colors = ['#e4ff92','#8ee9ff','#f7f4c5']; let html = '';
+          for (let i = 0; i < 34; i++) { const x=(i*47+8)%100, y=8+((i*29)%78), sz=2+(i%4), c=i%5===0?colors[0]:i%3===0?colors[1]:colors[2]; html += `<div data-star="${i}" data-y="${y}" style="position:absolute;left:${x}%;top:${y}%;width:${sz*2.1*s}px;height:${sz*2.1*s}px;border-radius:50%;background:${c};box-shadow:0 0 ${sz*6}px ${c};"></div>`; }
+          container.innerHTML = `<div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 25%,#162447 0%,#091124 58%,#040711 100%);">${html}</div>`;
+          break;
+        }
+        case 'WaterSparkles': {
+          const colors = ['#f2e893','#72c9d1']; let html = '';
+          for (let i = 0; i < 24; i++) { const left=-6+((i*31)%106), top=46+((i*17)%48), w=(32+((i*41)%85))*s, rot=-8+((i*23)%23); html += `<div data-bar="${i}" data-rot="${rot}" style="position:absolute;left:${left}%;top:${top}%;width:${w}px;height:${2.5+(i%3)}px;border-radius:99px;background:${i%4===0?colors[0]:colors[1]};filter:blur(1px);"></div>`; }
+          container.innerHTML = `<div style="position:absolute;inset:0;background:linear-gradient(180deg,#0b162a 0%,#10243d 48%,#0c2334 100%);"><div style="position:absolute;inset:0;mix-blend-mode:screen;">${html}</div></div>`;
+          break;
+        }
+        case 'GrainOverlay':
+          container.innerHTML = `<div style="position:absolute;inset:0;background:linear-gradient(135deg,#11151d,#1a2230);overflow:hidden;"><div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#E2E8F0;font-size:${20*s}px;font-weight:800;">GrainOverlay</div><div style="position:absolute;inset:0;opacity:0.45;mix-blend-mode:screen;pointer-events:none;"><div data-el="grain-grid" style="position:absolute;inset:-40px;background-image:linear-gradient(rgba(255,255,255,0.12) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.12) 1px,transparent 1px);background-size:28px 28px;"></div></div></div>`;
+          break;
+        case 'Burst': {
+          const colors = ['#EF6B45','#276C95','#F2B25C']; let parts = '';
+          for (let i = 0; i < 28; i++) { const dot=i%3!==0, c=i%4===0?colors[0]:i%4===1?colors[1]:colors[2]; parts += `<div data-p="${i}" style="position:absolute;width:${(dot?7:3)*s}px;height:${(dot?7:22)*s}px;border-radius:${dot?99:3}px;background:${c};margin-left:${-(dot?3.5:1.5)*s}px;margin-top:${-(dot?3.5:11)*s}px;"></div>`; }
+          container.innerHTML = `<div style="position:absolute;inset:0;background:${t.bg};cursor:pointer;"><div data-el="burst-origin" style="position:absolute;left:50%;top:50%;width:0;height:0;">${parts}</div><div class="mono" style="position:absolute;left:50%;bottom:10px;transform:translateX(-50%);font-size:10.5px;color:${t.muted};white-space:nowrap;">点击画布任意位置触发</div></div>`;
+          container.firstElementChild.addEventListener('click', (e) => {
+            const r = e.currentTarget.getBoundingClientRect(), o = container.querySelector('[data-el="burst-origin"]');
+            if (o) { o.style.left = `${((e.clientX-r.left)/r.width)*100}%`; o.style.top = `${((e.clientY-r.top)/r.height)*100}%`; }
+            state.cardOffsets[itemId] = state.globalFrame;
+          });
+          break;
+        }
+        case 'Sparkle':
+          container.innerHTML = `<div style="position:absolute;inset:0;background:radial-gradient(circle,#152546 0%,#070C18 100%);">${[{x:24,y:30,d:6,h:24},{x:52,y:50,d:18,h:32},{x:76,y:28,d:30,h:22},{x:38,y:70,d:42,h:26},{x:68,y:66,d:54,h:28}].map((sp,i)=>`<div data-sp="${i}" data-delay="${sp.d}" style="position:absolute;left:${sp.x}%;top:${sp.y}%;width:${5*s}px;height:${sp.h*s}px;background:#FFF;border-radius:3px;box-shadow:0 0 12px rgba(255,255,255,0.95);"></div>`).join('')}</div>`;
+          break;
+        case 'OrbitSparkles': {
+          const colors = ['#ffbd69','#63c7d1']; let dots = '';
+          for (let i = 0; i < 24; i++) { const sz=(4+(i%4)*1.6)*s; dots += `<div data-orb="${i}" style="position:absolute;width:${sz}px;height:${sz}px;border-radius:50%;background:${i%3===0?colors[0]:colors[1]};box-shadow:0 0 12px rgba(71,183,201,0.55);margin-left:${-sz/2}px;margin-top:${-sz/2}px;"></div>`; }
+          container.innerHTML = `<div style="position:absolute;inset:0;background:radial-gradient(circle,#132238 0%,#060B16 100%);"><div data-el="orb-wrap" style="position:absolute;inset:0;">${dots}</div></div>`;
+          break;
+        }
+        case 'useEntrance':
+          container.innerHTML = `<div style="position:absolute;inset:0;background:${t.bg};display:flex;align-items:center;justify-content:center;padding:16px;"><div data-el="ent-box" style="padding:${14*s}px ${22*s}px;border-radius:14px;border:1px solid ${t.lineStrong};background:${t.panel};color:${t.ink};font-weight:800;font-size:${16*s}px;">弹簧平滑入场</div><div data-el="ent-meta" class="mono" style="position:absolute;left:12px;right:12px;bottom:10px;display:flex;justify-content:space-between;font-size:10.5px;color:${t.muted};"></div></div>`;
+          break;
+        case 'useStaggeredEntrance':
+          container.innerHTML = `<div style="position:absolute;inset:0;background:${t.bg};display:flex;flex-direction:column;justify-content:center;gap:${7*s}px;padding:${16*s}px ${20*s}px;">${['01 · 语义解析','02 · 工具调用','03 · 结果校验','04 · 闭环交付'].map((r,i)=>`<div data-stag="${i}" style="display:flex;align-items:center;gap:8px;padding:${7*s}px ${11*s}px;border-radius:9px;border:1px solid ${t.line};background:${t.panel};color:${t.ink};font-size:${12*s}px;font-weight:600;"><span style="width:6px;height:6px;border-radius:99px;background:${i%2===0?mintOrBlue:t.blue};"></span>${r}<span class="mono" style="margin-left:auto;font-size:10px;color:${t.muted};">+${i*5}f</span></div>`).join('')}</div>`;
+          break;
+        case 'useSceneFade':
+          container.innerHTML = `<div style="position:absolute;inset:0;background:${t.bg};display:flex;align-items:center;justify-content:center;padding:18px;"><div data-el="fade-card" style="width:76%;padding:${16*s}px;border-radius:14px;border:1px solid ${t.lineStrong};background:${t.panel};text-align:center;color:${t.ink};font-weight:800;font-size:${16*s}px;">首尾对称淡入淡出</div><div style="position:absolute;left:16px;right:16px;bottom:12px;"><div style="height:4px;border-radius:99px;background:${t.line};overflow:hidden;"><div data-el="fade-bar" style="height:100%;width:0%;background:${t.blue};"></div></div><div data-el="fade-meta" class="mono" style="margin-top:4px;font-size:10px;color:${t.muted};display:flex;justify-content:space-between;"></div></div></div>`;
+          break;
+        case 'useSectionEntrance':
+          container.innerHTML = `<div style="position:absolute;inset:0;background:${t.bg};display:flex;align-items:center;justify-content:center;padding:20px;"><div data-el="sec-ent" style="border-left:3px solid ${mintOrBlue};padding-left:14px;"><div class="mono" style="font-size:11px;color:${t.accent};">useEntrance(0, 20)</div><div style="font-size:${18*s}px;font-weight:800;color:${t.ink};margin-top:4px;">20px 轻量章节上浮</div></div></div>`;
+          break;
+        case 'Reveal':
+          container.innerHTML = `<div style="position:absolute;inset:0;background:${t.bg};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:18px;"><div data-rev="0" style="font-size:${19*s}px;font-weight:800;color:${t.ink};">主标题干脆显现</div><div data-rev="10" style="font-size:${12.5*s}px;color:${t.muted};">delay=10 · Cubic Out 上移 20px</div><div data-rev="20" class="mono" style="padding:5px 12px;border-radius:99px;border:1px solid ${t.blue}66;background:${t.blue}1A;color:${t.accent};font-size:11px;">delay=20</div></div>`;
+          break;
+        case 'MarkerHighlight': {
+          const hlC = t.key==='paper'?'#EF6B45':'#5EEAD4', hlBg = t.key==='paper'?'rgba(239,107,69,0.22)':'rgba(94,234,212,0.20)';
+          container.innerHTML = `<div style="position:absolute;inset:0;background:${t.bg};display:flex;align-items:center;justify-content:center;padding:20px;"><div style="font-size:${21*s}px;font-weight:800;color:${t.ink};">标题用 <span style="position:relative;display:inline-block;"><span data-el="marker-bar" style="position:absolute;left:-6px;right:-6px;bottom:2px;height:${17*s}px;border-radius:10px;background:${hlBg};transform-origin:left center;transform:rotate(-1.4deg) scaleX(0);"></span><span style="position:relative;color:${hlC};">马克笔高亮</span></span></div></div>`;
+          break;
+        }
+        case 'DashedPath':
+          container.innerHTML = `<div style="position:absolute;inset:0;background:${t.bg};display:flex;align-items:center;justify-content:center;padding:16px;"><svg viewBox="0 0 360 140" style="width:92%;height:78%;overflow:visible;"><circle cx="24" cy="100" r="8" fill="${t.blue}"/><circle cx="336" cy="40" r="8" fill="${mintOrBlue}"/><path data-el="dash-path" d="M 32 100 C 110 10, 220 135, 328 40" fill="none" stroke="${mintOrBlue}" stroke-width="3.5" stroke-dasharray="9 11" stroke-linecap="round"/></svg></div>`;
+          break;
+        case 'Panel': {
+          const pBg = t.key==='tech'?'linear-gradient(145deg,rgba(20,35,64,0.94),rgba(8,15,30,0.9))':'linear-gradient(145deg,#FFF,#E9E6DC)';
+          container.innerHTML = `<div style="position:absolute;inset:0;background:${t.bg};display:flex;align-items:center;justify-content:center;padding:20px;"><div style="width:82%;padding:${16*s}px;border:1px solid ${t.lineStrong};border-radius:20px;background:${pBg};box-shadow:0 18px 46px rgba(0,0,0,0.28);color:${t.ink};"><div class="mono" style="font-size:10px;color:${t.accent};">PANEL</div><div style="font-size:${15*s}px;font-weight:700;margin-top:4px;">28px 圆角磨砂渐变面板</div></div></div>`;
+          break;
+        }
+        case 'Pill':
+          container.innerHTML = `<div style="position:absolute;inset:0;background:${t.bg};display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:18px;">${[{l:'36 COMPONENTS',c:mintOrBlue},{l:'4 HOOKS',c:'#5B7CFF'},{l:'LIVE',c:'#EF6B45'}].map(x=>`<div class="mono" style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid ${x.c}55;border-radius:999px;background:${x.c}16;color:${x.c};font-size:${11.5*s}px;"><span style="width:7px;height:7px;border-radius:99px;background:${x.c};box-shadow:0 0 10px ${x.c};"></span>${x.l}</div>`).join('')}</div>`;
+          break;
+        case 'Tag': {
+          const active = state.tagInteractiveActive, aBg = t.key==='paper'?'#E5EAFE':'rgba(91,124,255,0.18)';
+          container.innerHTML = `<div style="position:absolute;inset:0;background:${t.bg};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;"><div style="display:flex;gap:10px;"><button data-el="tag-btn" style="padding:7px 14px;font-size:${14*s}px;border:1px solid ${active?t.blue:t.lineStrong};background:${active?aBg:t.bg};color:${active?t.blue:t.muted};cursor:pointer;font-weight:600;">${active?'Active Tag ✓':'Default Tag'}</button><div style="padding:7px 14px;font-size:${14*s}px;border:1px solid ${t.lineStrong};color:${t.muted};">Inactive</div></div><span class="mono" style="font-size:10.5px;color:${t.muted};">点击切换 active</span></div>`;
+          container.querySelector('[data-el="tag-btn"]').addEventListener('click', () => { state.tagInteractiveActive = !state.tagInteractiveActive; refreshAllStages(); });
+          break;
+        }
+        case 'Check':
+          container.innerHTML = `<div style="position:absolute;inset:0;background:${t.bg};display:flex;align-items:center;justify-content:center;gap:14px;">${['#33714C','#5EEAD4','#5B7CFF','#EF6B45'].map((c,i)=>`<svg width="${(30+i*5)*s}" height="${(30+i*5)*s}" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="${c}"/><path d="M11 20l6 6 13-14" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`).join('')}</div>`;
+          break;
+        case 'Arrow':
+          container.innerHTML = `<div style="position:absolute;inset:0;background:${t.bg};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;"><svg width="${150*s}" height="30" viewBox="0 0 150 30"><path d="M 0 15 H 140 M 126 5 L 140 15 L 126 25" fill="none" stroke="${t.blue}" stroke-width="3" stroke-linecap="round"/></svg><svg width="${150*s}" height="30" viewBox="0 0 150 30"><path d="M 0 15 H 140 M 126 5 L 140 15 L 126 25" fill="none" stroke="${mintOrBlue}" stroke-width="3" stroke-linecap="round"/></svg></div>`;
+          break;
+        case 'ModelChip': {
+          const sz = 140 * s;
+          container.innerHTML = `<div style="position:absolute;inset:0;background:${t.bg};display:flex;align-items:center;justify-content:center;"><div style="width:${sz}px;height:${sz*0.8}px;background:${t.blue};border-radius:20px;color:#FFF;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 16px 42px ${t.blue}40;"><div class="mono" style="font-weight:700;font-size:${sz*0.19}px;">MODEL</div><div style="font-size:${sz*0.115}px;margin-top:6px;">理解与决策</div></div></div>`;
+          break;
+        }
+        case 'BrowserWindow':
+          container.innerHTML = `<div style="position:absolute;inset:0;background:${t.bg};display:flex;align-items:center;justify-content:center;padding:14px;"><div style="width:86%;border:1px solid rgba(146,167,219,0.28);border-radius:14px;overflow:hidden;background:#0B1220;"><div style="height:28px;display:flex;align-items:center;gap:6px;padding:0 10px;background:#111A2D;"><span style="width:8px;height:8px;border-radius:99px;background:#FF6B7A;"></span><span style="width:8px;height:8px;border-radius:99px;background:#FFC561;"></span><span style="width:8px;height:8px;border-radius:99px;background:#5EE08F;"></span><span class="mono" style="margin-left:6px;color:#91A0C0;font-size:10.5px;">motion.local</span></div><div style="padding:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">${Array.from({length:6},(_,i)=>`<div style="height:${20*s}px;border-radius:4px;background:${i===2?'rgba(94,234,212,0.32)':'rgba(158,178,255,0.12)'};"></div>`).join('')}</div></div></div>`;
+          break;
+        case 'PhoneFrame': {
+          const w = isLarge ? 116 : 84, h = Math.round(w * (1602 / 720));
+          container.innerHTML = `<div style="position:absolute;inset:0;background:${t.bg};display:flex;align-items:center;justify-content:center;"><div style="position:relative;width:${w}px;height:${h}px;padding:5px;border-radius:${Math.round(w*0.14)}px;background:#070B12;border:1.5px solid rgba(196,211,250,0.26);box-shadow:0 16px 40px rgba(0,0,0,0.5),0 0 32px ${t.blue}40;"><div style="width:100%;height:100%;border-radius:${Math.round(w*0.1)}px;background:linear-gradient(165deg,#0B1220,#142440);padding:10px 8px;color:#F5F7FF;"><div class="mono" style="font-size:8px;color:#5EEAD4;">9:16</div><div style="margin-top:8px;font-size:${isLarge?14:11}px;font-weight:800;">Motion<br/>Library</div></div></div></div>`;
+          break;
+        }
+        case 'SectionHeader':
+          container.innerHTML = `<div style="position:absolute;inset:0;background:${t.bg};display:flex;align-items:center;padding:20px;"><div data-el="sh-wrap"><div class="mono" style="display:flex;align-items:center;gap:8px;color:${t.accent};font-size:${11*s}px;letter-spacing:2px;"><span style="width:18px;height:2px;background:${mintOrBlue};display:inline-block;"></span>COMPONENT 01</div><div style="margin-top:6px;color:${t.ink};font-size:${22*s}px;font-weight:800;">统一入场与层级</div><div style="margin-top:4px;color:${t.muted};font-size:${12*s}px;">内置弹簧入场曲线</div></div></div>`;
+          break;
+        case 'CaptionTrack':
+          container.innerHTML = `<div style="position:absolute;inset:0;background:${t.bg};display:flex;align-items:flex-end;justify-content:center;padding:16px;"><div data-el="cap-box" style="width:92%;padding:${11*s}px ${14*s}px;border-radius:14px;background:linear-gradient(135deg,rgba(7,13,26,0.94),rgba(13,24,45,0.92));border:1px solid rgba(131,158,224,0.25);text-align:center;font-size:${13.5*s}px;color:#FFF;"></div></div>`;
+          break;
+        case 'MotionTheme': {
+          const row = (th) => `<div style="padding:7px 9px;border-radius:10px;background:${th.bg};border:1px solid ${th.lineStrong};"><div class="mono" style="font-size:10px;font-weight:700;color:${th.ink};margin-bottom:4px;">${th.label}</div><div style="display:flex;gap:5px;">${['bg','panel','ink','muted','accent','blue','mint'].map(k=>`<span title="${k}: ${th[k]}" style="width:17px;height:17px;border-radius:5px;background:${th[k]};border:1px solid rgba(128,128,128,0.35);"></span>`).join('')}</div></div>`;
+          container.innerHTML = `<div style="position:absolute;inset:0;background:${t.panel};display:flex;flex-direction:column;justify-content:center;gap:6px;padding:10px;">${row(THEMES.tech)}${row(THEMES.paper)}${row(THEMES.variety)}</div>`;
+          break;
+        }
+        case 'CameraShake':
+          container.innerHTML = `<div style="position:absolute;inset:0;background:#16080D;display:flex;align-items:center;justify-content:center;overflow:hidden;"><div data-el="shake-box" style="padding:${16*s}px ${26*s}px;border-radius:16px;background:#EF4444;border:3px solid #FFF;color:#FFF;font-size:${22*s}px;font-weight:900;box-shadow:0 12px 32px rgba(239,68,68,0.4);">⚠ 画面抖动冲击!</div></div>`;
+          break;
+        case 'GlitchScanlines':
+          container.innerHTML = `<div style="position:absolute;inset:0;background:#120810;display:flex;align-items:center;justify-content:center;overflow:hidden;"><div class="mono" style="color:#FCA5A5;font-size:${16*s}px;font-weight:800;letter-spacing:2px;">GLITCH SCANLINES</div>${[0,1,2].map(i=>`<div data-gl="${i}" style="position:absolute;left:0;right:0;height:${8+i*3}px;background:${i%2===0?'linear-gradient(90deg,transparent,rgba(239,68,68,0.55),rgba(34,211,238,0.55),transparent)':'rgba(255,255,255,0.22)'};"></div>`).join('')}</div>`;
+          break;
+        case 'FlingOut':
+          container.innerHTML = `<div style="position:absolute;inset:0;background:${t.bg};display:flex;align-items:center;justify-content:center;overflow:hidden;"><div data-el="fling-card" style="padding:${14*s}px ${22*s}px;border-radius:16px;background:${t.panel};border:2px solid ${t.lineStrong};color:${t.ink};font-weight:800;font-size:${15*s}px;">旧模板 · 甩出画面 ↗</div></div>`;
+          break;
+        case 'PiPMorphFrame':
+          container.innerHTML = `<div style="position:absolute;inset:0;background:${t.bg};overflow:hidden;"><div style="position:absolute;left:14px;bottom:14px;font-size:11px;color:${t.muted};" class="mono">主屏动画区</div><div data-el="pip-box" style="position:absolute;background:linear-gradient(135deg,#3B82F6,#10B981);display:flex;align-items:center;justify-content:center;color:#FFF;font-weight:900;font-size:${13*s}px;overflow:hidden;">人像</div></div>`;
+          break;
+        case 'VarietyBackdrop':
+          container.innerHTML = `<div style="position:absolute;inset:0;background:#FFF7E6;overflow:hidden;"><div style="position:absolute;left:-30px;top:-30px;width:130px;height:130px;border-radius:50%;background:radial-gradient(circle,rgba(255,214,10,0.45),transparent 68%);"></div><div style="position:absolute;inset:0;background-image:radial-gradient(rgba(20,21,31,0.16) 1.5px,transparent 1.5px);background-size:18px 18px;"></div><div style="position:absolute;top:0;left:0;right:0;height:22px;background:#14151F;border-bottom:2px solid #FFD60A;overflow:hidden;display:flex;align-items:center;"><div data-el="vb-marq" class="mono" style="white-space:nowrap;font-size:10px;font-weight:800;color:#FFD60A;letter-spacing:1.2px;">★ NEO-POP STUDIO · VARIETY STAGE · ★ NEO-POP STUDIO · VARIETY STAGE ★</div></div><div data-el="vb-sq" style="position:absolute;left:18px;bottom:18px;width:22px;height:22px;border-radius:5px;background:#FFD60A;border:2px solid #14151F;"></div><div data-el="vb-dot" style="position:absolute;right:20px;bottom:28px;width:16px;height:16px;border-radius:50%;background:#FF3358;border:2px solid #14151F;"></div><div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:${14*s}px;color:#14151F;">STUDIO / ARENA</div></div>`;
+          break;
+        case 'ConfettiBurst': {
+          const cols = ['#FFD60A','#FF3358','#00C28A','#2B6BFF','#7C3AED'];
+          let shapes = '';
+          for (let i = 0; i < 16; i++) {
+            const c = cols[i % cols.length];
+            shapes += i % 2 === 0
+              ? `<rect data-cf="${i}" x="-6" y="-4" width="12" height="8" rx="2" fill="${c}" stroke="#14151F" stroke-width="1.5"/>`
+              : `<circle data-cf="${i}" cx="0" cy="0" r="5" fill="${c}" stroke="#14151F" stroke-width="1.5"/>`;
+          }
+          container.innerHTML = `<div style="position:absolute;inset:0;background:#FFF7E6;overflow:hidden;"><svg viewBox="0 0 320 200" style="width:100%;height:100%;">${shapes}</svg></div>`;
+          break;
+        }
+        case 'PopCard':
+          container.innerHTML = `<div style="position:absolute;inset:0;background:#FFF7E6;background-image:radial-gradient(rgba(20,21,31,0.12) 1.5px,transparent 1.5px);background-size:18px 18px;display:flex;align-items:center;justify-content:center;padding:18px;"><div style="width:82%;padding:${14*s}px ${16*s}px;border-radius:16px;background:#FFFFFF;border:3px solid #14151F;box-shadow:6px 6px 0px #14151F;"><div class="mono" style="font-size:10px;font-weight:900;color:#2B6BFF;">POP CARD · 3.5PX BORDER</div><div style="font-size:${15*s}px;font-weight:900;color:#14151F;margin-top:4px;">粗描边 + 硬边偏移投影</div></div></div>`;
+          break;
+        case 'VarietyStamp':
+          container.innerHTML = `<div style="position:absolute;inset:0;background:#FFF7E6;display:flex;align-items:center;justify-content:center;"><div data-el="vs-badge" style="padding:${10*s}px ${18*s}px;border-radius:14px;background:#FF3358;border:3px solid #14151F;box-shadow:5px 5px 0px #14151F;color:#FFF;text-align:center;"><div style="font-size:${19*s}px;font-weight:900;line-height:1.15;">真香推荐!</div><div style="font-size:10px;font-weight:800;margin-top:2px;opacity:0.92;">0 API KEY</div></div></div>`;
+          break;
+        case 'VarietyTransitionCard':
+          container.innerHTML = `<div style="position:absolute;inset:0;background:#0F1120;display:flex;align-items:center;justify-content:center;overflow:hidden;"><div data-el="vt-s1" style="position:absolute;left:-40px;top:-40px;width:64px;height:300px;background:#FFD60A;transform:rotate(14deg);"></div><div data-el="vt-s2" style="position:absolute;right:-40px;top:-40px;width:64px;height:300px;background:#2B6BFF;transform:rotate(14deg);"></div><div data-el="vt-card" style="position:relative;z-index:2;padding:${12*s}px ${22*s}px;border-radius:16px;background:#FFFFFF;border:3px solid #14151F;box-shadow:6px 6px 0px #14151F;text-align:center;"><div class="mono" style="display:inline-block;padding:2px 10px;border-radius:99px;background:#2B6BFF;border:2px solid #14151F;color:#FFF;font-size:9.5px;font-weight:900;">STEP 02</div><div style="font-size:${18*s}px;font-weight:900;color:#14151F;margin-top:5px;">素材全自动采集</div></div></div>`;
+          break;
+        case 'ChapterSlamCard':
+          container.innerHTML = `<div style="position:absolute;inset:0;background:#090D16;background-image:radial-gradient(rgba(255,255,255,0.12) 1px,transparent 1px);background-size:16px 16px;display:flex;align-items:center;justify-content:center;overflow:hidden;"><div data-el="cs-wm" class="mono" style="position:absolute;font-size:110px;font-weight:900;color:rgba(255,255,255,0.06);user-select:none;">02</div><div data-el="cs-body" style="position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;"><span class="mono" style="padding:3px 10px;border-radius:99px;border:1.5px solid #5EEAD4;background:rgba(94,234,212,0.14);color:#5EEAD4;font-size:9.5px;font-weight:800;">PART TWO</span><div style="font-size:${22*s}px;font-weight:900;color:#FFF;margin-top:6px;">核心工作流</div><div data-el="cs-line" style="height:4px;width:0px;border-radius:99px;background:linear-gradient(90deg,#5EEAD4,#FFE360);margin-top:6px;"></div></div></div>`;
+          break;
+        case 'PipelineRibbon':
+          container.innerHTML = `<div style="position:absolute;inset:0;background:#FFF7E6;display:flex;align-items:center;justify-content:center;padding:12px;"><div style="width:100%;display:flex;gap:6px;">${['选题','素材','写稿','去AI味','配图'].map((lb,i)=>`<div data-pr="${i}" style="flex:1;height:${30*s}px;border-radius:9px;border:2px solid #14151F;display:flex;align-items:center;justify-content:center;gap:3px;font-size:${10*s}px;font-weight:900;background:#FFF;color:#14151F;">${lb}</div>`).join('')}</div></div>`;
+          break;
+        case 'TerminalWindow':
+          container.innerHTML = `<div style="position:absolute;inset:0;background:${t.bg};display:flex;align-items:center;justify-content:center;padding:14px;"><div style="width:88%;border-radius:12px;border:1px solid ${t.lineStrong};background:#08080A;overflow:hidden;"><div style="height:24px;background:#101014;padding:0 10px;display:flex;align-items:center;gap:5px;"><span style="width:7px;height:7px;border-radius:50%;background:#FF5F57;"></span><span style="width:7px;height:7px;border-radius:50%;background:#FEBC2E;"></span><span style="width:7px;height:7px;border-radius:50%;background:#28C840;"></span><span class="mono" style="margin-left:6px;font-size:10px;color:#94A3B8;">opencode</span></div><div class="mono" style="padding:10px 12px;font-size:${10.5*s}px;color:#E5E7EB;"><div style="color:#00C28A;">~/project <span style="color:#64748B;">on main</span></div><div style="margin-top:4px;"><span style="color:#FF5F57;">❯</span> run 'refactor'</div><div style="margin-top:8px;height:6px;border-radius:99px;background:#1B1B20;overflow:hidden;"><div data-el="tw-bar" style="height:100%;width:40%;background:#00C28A;"></div></div><div data-el="tw-spin" style="margin-top:8px;color:#00C28A;font-size:${11*s}px;">⠋ streaming...</div></div></div></div>`;
+          break;
+        case 'BrowserShowcase':
+          container.innerHTML = `<div style="position:absolute;inset:0;background:#FFF7E6;display:flex;align-items:center;justify-content:center;padding:12px;"><div style="width:88%;border-radius:12px;border:2.5px solid #14151F;box-shadow:5px 5px 0px #14151F;background:#FFF;overflow:hidden;"><div style="height:24px;background:#14151F;border-bottom:2px solid #00C28A;padding:0 8px;display:flex;align-items:center;gap:4px;"><span style="width:7px;height:7px;border-radius:50%;background:#FF3358;"></span><span style="width:7px;height:7px;border-radius:50%;background:#FFD60A;"></span><span style="width:7px;height:7px;border-radius:50%;background:#00C28A;"></span><span data-el="bs-url" class="mono" style="margin-left:6px;font-size:9.5px;color:#FFF;">aihot.news</span></div><div style="position:relative;height:${92*s}px;overflow:hidden;"><div data-el="bs-p1" style="position:absolute;inset:0;background:linear-gradient(135deg,#EEF2FF,#DBEAFE);display:flex;align-items:center;justify-content:center;font-weight:900;color:#1E3A8A;font-size:${13*s}px;">PAGE A · AIHOT</div><div data-el="bs-p2" style="position:absolute;inset:0;background:linear-gradient(135deg,#DCFCE7,#CCFBF1);display:flex;align-items:center;justify-content:center;font-weight:900;color:#065F46;font-size:${13*s}px;opacity:0;">PAGE B · CARDS</div></div></div></div>`;
+          break;
+        case 'ActionCallout':
+          container.innerHTML = `<div style="position:absolute;inset:0;background:${t.bg};display:flex;align-items:flex-end;justify-content:flex-start;padding:18px;"><div data-el="ac-box" style="width:82%;padding:${12*s}px ${14*s}px;border-radius:12px;border:1px solid ${mintOrBlue}66;background:rgba(5,9,16,0.9);box-shadow:0 12px 30px rgba(0,0,0,0.35);"><div class="mono" style="display:flex;align-items:center;gap:6px;color:${mintOrBlue};font-size:10px;letter-spacing:1px;"><span style="width:7px;height:7px;border-radius:50%;background:${mintOrBlue};box-shadow:0 0 10px ${mintOrBlue};"></span>NEXT STEP</div><div style="margin-top:5px;color:#F5F7FF;font-size:${13*s}px;font-weight:700;">复制 API Key 并保存至 .env</div></div></div>`;
+          break;
+        case 'ScreenshotZoom':
+          container.innerHTML = `<div style="position:absolute;inset:0;background:${t.bg};display:flex;align-items:center;justify-content:center;padding:14px;"><div style="position:relative;width:86%;height:78%;border-radius:12px;overflow:hidden;border:1px solid ${t.lineStrong};background:#0A0A0C;"><div data-el="sz-inner" style="position:absolute;width:240px;height:150px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px;background:#111827;"><div style="border-radius:6px;background:#1E293B;"></div><div style="border-radius:6px;background:#2B6BFF;color:#FFF;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;">FOCUS</div><div style="border-radius:6px;background:#1E293B;"></div><div style="border-radius:6px;background:#1E293B;"></div><div style="border-radius:6px;background:#00C28A;"></div><div style="border-radius:6px;background:#1E293B;"></div></div></div></div>`;
+          break;
+        case 'VarietyCaptionBar':
+          container.innerHTML = `<div style="position:absolute;inset:0;background:#FFF7E6;display:flex;align-items:flex-end;justify-content:center;padding:16px;"><div style="max-width:94%;padding:${9*s}px ${16*s}px;border-radius:999px;background:#14151F;border:3px solid #FFD60A;box-shadow:4px 4px 0px rgba(20,21,31,0.45);color:#FFF;font-size:${12.5*s}px;font-weight:900;white-space:nowrap;">把 <span style="color:#00C28A;">选题</span> 到 <span style="color:#FFD60A;">配图</span> 串成 <span style="color:#FF3358;">工作流</span></div></div>`;
+          break;
+      }
+    }
+
+    function updateStageFrame(container, itemId, f, isLarge = false) {
+      const s = isLarge ? 1.25 : 1;
+      const t = getTheme();
+      const mintOrBlue = t.key === 'tech' ? t.mint : t.blue;
+      const seconds = f / FPS;
+
+      switch (itemId) {
+        case 'CountUpNumber': {
+          const l = f % 90;
+          const v = interpolate(l, [6, 46], [0, 98.6], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: cubicOut });
+          const tok = interpolate(l, [6, 46], [0, 3250], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: cubicOut });
+          const n = container.querySelector('[data-el="cu-num"]'), sub = container.querySelector('[data-el="cu-sub"]');
+          if (n) n.textContent = `${v.toFixed(1)}%`;
+          if (sub) sub.textContent = `+${Math.round(tok).toLocaleString()} tok/s`;
+          break;
+        }
+        case 'ProgressBar': {
+          const l = f % 90;
+          container.querySelectorAll('[data-pb-fill]').forEach((fill, idx) => {
+            const pct = interpolate(l, [6+idx*8, 42+idx*8], [0, Number(fill.dataset.target)], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: EASE_OUT_BEZIER });
+            fill.style.width = `${pct.toFixed(1)}%`;
+            const txt = container.querySelector(`[data-pb-txt="${idx}"]`);
+            if (txt) txt.textContent = `${Math.round(pct)}%`;
+          });
+          break;
+        }
+        case 'CompareSplitBar': {
+          const l = f % 100;
+          const p1 = interpolate(l, [6, 32], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: cubicOut });
+          const p2 = interpolate(l, [20, 44], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: cubicOut });
+          const pop = remotionSpring(l - 34, FPS, { damping: 14, stiffness: 180, mass: 0.7 });
+          const b1 = container.querySelector('[data-el="cs-b1"]'), b2 = container.querySelector('[data-el="cs-b2"]');
+          const v1 = container.querySelector('[data-el="cs-v1"]'), v2 = container.querySelector('[data-el="cs-v2"]');
+          const badge = container.querySelector('[data-el="cs-badge"]');
+          if (b1) b1.style.width = `${(100*p1).toFixed(1)}%`;
+          if (b2) b2.style.width = `${((10/135)*100*p2 + 6*p2).toFixed(1)}%`;
+          if (v1) v1.textContent = `${Math.round(135*p1)} 行`;
+          if (v2) v2.textContent = `${Math.round(10*p2)} 行`;
+          if (badge) { badge.style.opacity = clampVal(pop,0,1).toFixed(2); badge.style.transform = `scale(${(0.75+pop*0.25).toFixed(2)})`; }
+          break;
+        }
+        case 'StepFlowTimeline': {
+          const l = f % 120;
+          const prog = interpolate(l, [8, 80], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+          const line = container.querySelector('[data-el="sf-line"]');
+          if (line) line.style.width = `calc((100% - 32px) * ${prog.toFixed(3)})`;
+          for (let i = 0; i < 4; i++) {
+            const hit = 8 + i * 24, active = l >= hit;
+            const pop = remotionSpring(l - hit, FPS, { damping: 14, stiffness: 200, mass: 0.7 });
+            const node = container.querySelector(`[data-sf-node="${i}"]`), lbl = container.querySelector(`[data-sf-lbl="${i}"]`);
+            if (node) { node.style.background = active?mintOrBlue:t.panel; node.style.color = active?(t.key==='tech'?'#060B16':'#FFF'):t.muted; node.style.borderColor = active?mintOrBlue:t.lineStrong; node.style.transform = `scale(${(0.88+(active?pop*0.16:0)).toFixed(2)})`; }
+            if (lbl) lbl.style.color = active ? t.ink : t.muted;
+          }
+          break;
+        }
+        case 'FocusBracket': {
+          const l = f % 90;
+          const gap = interpolate(l, [6, 20], [18, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: cubicOut });
+          const op = interpolate(l, [4, 12], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+          const pulse = 1 + Math.sin(Math.max(0, l - 20) * 0.16) * 0.018;
+          const wrap = container.querySelector('[data-el="fb-wrap"]'), svg = container.querySelector('[data-el="fb-svg"]');
+          if (wrap) { wrap.style.opacity = op.toFixed(2); wrap.style.transform = `scale(${pulse.toFixed(3)})`; }
+          if (svg) {
+            const w = svg.clientWidth || 220, h = svg.clientHeight || 68, rw = w - 32, rh = h - 32, arm = 14;
+            svg.innerHTML = [[-1,-1],[1,-1],[1,1],[-1,1]].map(([sx, sy]) => {
+              const cx = 16 + (sx>0?rw:0) + sx*gap, cy = 16 + (sy>0?rh:0) + sy*gap;
+              return `<path d="M ${cx-sx*arm} ${cy} H ${cx} V ${cy-sy*arm}" fill="none" stroke="${mintOrBlue}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
+            }).join('');
+          }
+          break;
+        }
+        case 'CalloutBadge': {
+          const l = f % 90;
+          const draw = interpolate(l, [6, 24], [120, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: cubicOut });
+          const op = interpolate(l, [18, 28], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+          const tx = interpolate(l, [18, 30], [-10, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: cubicOut });
+          const rp = (l % 45) / 45;
+          const line = container.querySelector('[data-el="cb-line"]'), card = container.querySelector('[data-el="cb-card"]'), ring = container.querySelector('[data-el="cb-ring"]');
+          if (line) line.setAttribute('stroke-dashoffset', draw.toFixed(1));
+          if (card) { card.style.opacity = op.toFixed(2); card.style.transform = `translateX(${tx.toFixed(1)}px)`; }
+          if (ring) { ring.style.opacity = (1-rp).toFixed(2); ring.style.transform = `scale(${(0.5+rp*1.1).toFixed(2)})`; }
+          break;
+        }
+        case 'SpotlightMask': {
+          const l = f % 120;
+          const p1 = interpolate(l, [10, 48], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: cubicInOut });
+          const p2 = interpolate(l, [64, 104], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: cubicInOut });
+          const x = l < 60 ? (22 + 56 * p1) : (78 - 28 * p2), y = l < 60 ? (32 + 36 * p1) : (68 - 36 * p2);
+          const mask = container.querySelector('[data-el="spot-mask"]'), ring = container.querySelector('[data-el="spot-ring"]');
+          if (mask) mask.style.background = `radial-gradient(circle ${58*s}px at ${x}% ${y}%, transparent 52%, rgba(4,8,18,0.74) 100%)`;
+          if (ring) { ring.style.left = `${x}%`; ring.style.top = `${y}%`; }
+          break;
+        }
+        case 'CursorClick': {
+          const l = f % 90, w = container.clientWidth || 320, h = container.clientHeight || 200;
+          const move = interpolate(l, [4, 28], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: EASE_OUT_BEZIER });
+          const press = interpolate(l, [32, 35, 41], [1, 0.84, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+          const rip = interpolate(l, [32, 54], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: cubicOut });
+          const cur = container.querySelector('[data-el="cc-cur"]'), svg = container.querySelector('[data-el="cc-svg"]'), rEl = container.querySelector('[data-el="cc-rip"]'), btn = container.querySelector('[data-el="cc-btn"]');
+          if (cur) { cur.style.left = `${(w*0.16 + w*0.38*move).toFixed(1)}px`; cur.style.top = `${(h*0.78 - h*0.26*move).toFixed(1)}px`; }
+          if (svg) svg.style.transform = `scale(${press.toFixed(2)})`;
+          if (btn) btn.style.transform = `scale(${(l>=32&&l<=41)?0.94:1})`;
+          if (rEl) { rEl.style.opacity = l>=32?(1-rip).toFixed(2):'0'; rEl.style.transform = `scale(${(0.3+rip*1.4).toFixed(2)})`; }
+          break;
+        }
+        case 'TypewriterText': {
+          const cmd = "remotion render MotionCatalog out.mp4", l = f % 110;
+          const n = clampVal(Math.floor((l - 6) / 2), 0, cmd.length);
+          const txt = container.querySelector('[data-el="tw-txt"]'), cur = container.querySelector('[data-el="tw-cur"]');
+          if (txt) txt.textContent = cmd.slice(0, n);
+          if (cur) cur.style.opacity = Math.floor(f / 10) % 2 === 0 ? '1' : '0';
+          break;
+        }
+        case 'KineticSplitTitle': {
+          const l = f % 90;
+          container.querySelectorAll('[data-ks]').forEach((el) => {
+            const st = 6 + Number(el.dataset.ks) * 5;
+            el.style.transform = `translateY(${interpolate(l,[st,st+18],[115,0],{extrapolateLeft:'clamp',extrapolateRight:'clamp',easing:EASE_OUT_BEZIER}).toFixed(1)}%)`;
+            el.style.opacity = interpolate(l,[st,st+10],[0,1],{extrapolateLeft:'clamp',extrapolateRight:'clamp'}).toFixed(2);
+          });
+          break;
+        }
+        case 'TextScramble': {
+          const target = 'MOTION ENGINE V2', l = f % 90;
+          const rev = Math.floor(interpolate(l, [6, 46], [0, target.length], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }));
+          const el = container.querySelector('[data-el="sc-txt"]');
+          if (el) el.textContent = target.split('').map((ch, idx) => (ch===' '||idx<rev) ? ch : SCRAMBLE_GLYPHS[(idx*31+Math.floor(f/2)*17)%SCRAMBLE_GLYPHS.length]).join('');
+          break;
+        }
+        case 'ScanlineRadar': {
+          const beam = container.querySelector('[data-el="scan-beam"]');
+          if (beam) beam.style.top = `calc(${(((f%72)/72)*120).toFixed(1)}% - ${46*s}px)`;
+          break;
+        }
+        case 'AudioWaveform': {
+          const maxH = 70 * s;
+          container.querySelectorAll('[data-aw]').forEach((el) => {
+            const i = Number(el.dataset.aw), env = Math.sin((i / 23) * Math.PI);
+            const wave = 0.22 + 0.78 * Math.abs(Math.sin(f * 0.24 + i * 0.62) * Math.cos(f * 0.105 - i * 0.31));
+            el.style.height = `${Math.max(8, maxH * wave * (0.35 + env * 0.65)).toFixed(1)}px`;
+          });
+          break;
+        }
+        case 'CardFlip3D': {
+          const l = f % 120;
+          const deg = l < 60
+            ? interpolate(l, [18, 44], [0, 180], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: cubicInOut })
+            : interpolate(l, [78, 104], [180, 360], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: cubicInOut });
+          const inner = container.querySelector('[data-el="cf-inner"]');
+          if (inner) inner.style.transform = `rotateY(${deg.toFixed(1)}deg)`;
+          break;
+        }
+        case 'SlideWipeTransition': {
+          const l = f % 100;
+          const pct = l < 50
+            ? interpolate(l, [14, 38], [0, 100], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: cubicInOut })
+            : interpolate(l, [64, 88], [100, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: cubicInOut });
+          const b = container.querySelector('[data-el="sw-b"]'), edge = container.querySelector('[data-el="sw-edge"]');
+          if (b) b.style.clipPath = `inset(0 ${(100-pct).toFixed(1)}% 0 0)`;
+          if (edge) { edge.style.left = `${pct.toFixed(1)}%`; edge.style.opacity = (pct>1&&pct<99)?'1':'0'; }
+          break;
+        }
+        case 'NotificationToast': {
+          const l = f % 100;
+          const enter = remotionSpring(l - 6, FPS, { damping: 16, stiffness: 180, mass: 0.7 });
+          const exit = interpolate(l, [74, 86], [1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+          const bar = interpolate(l, [12, 74], [100, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+          const box = container.querySelector('[data-el="nt-box"]'), bEl = container.querySelector('[data-el="nt-bar"]');
+          if (box) { box.style.opacity = (clampVal(enter,0,1)*exit).toFixed(2); box.style.transform = `translateY(${((1-enter)*-26).toFixed(1)}px)`; }
+          if (bEl) bEl.style.width = `${bar.toFixed(1)}%`;
+          break;
+        }
+        case 'TechBackground': {
+          const g = container.querySelector('[data-el="grid"]'), a = container.querySelector('[data-el="orbA"]'), b = container.querySelector('[data-el="orbB"]');
+          if (g) g.style.backgroundPosition = `${interpolate(seconds,[0,6],[0,28])}px ${interpolate(seconds,[0,6],[0,-22])}px`;
+          if (a) a.style.transform = `translateY(${Math.sin(seconds*1.4)*24}px)`;
+          if (b) b.style.transform = `translateY(${Math.cos(seconds*1.1)*20}px)`;
+          break;
+        }
+        case 'StarField':
+          container.querySelectorAll('[data-star]').forEach((el) => {
+            const i=Number(el.dataset.star), y=Number(el.dataset.y), ph=i*0.73, p=0.52+0.48*Math.sin(f*0.08+ph);
+            el.style.top=`${y+Math.sin(f*0.012+ph)*0.85}%`; el.style.opacity=(0.22+p*0.68).toFixed(2); el.style.transform=`scale(${(0.72+p*0.55).toFixed(2)})`;
+          });
+          break;
+        case 'WaterSparkles':
+          container.querySelectorAll('[data-bar]').forEach((el) => {
+            const i=Number(el.dataset.bar), rot=Number(el.dataset.rot), ph=i*0.42;
+            el.style.opacity=(0.18+0.28*(0.5+0.5*Math.sin(f*0.11+ph))).toFixed(2); el.style.transform=`translateX(${(Math.sin(f*0.035+ph)*10).toFixed(1)}px) rotate(${rot}deg)`;
+          });
+          break;
+        case 'GrainOverlay': {
+          const g = container.querySelector('[data-el="grain-grid"]');
+          if (g) { const m = f % 56; g.style.transform = `translate(${(-m*0.35).toFixed(1)}px,${(-m*0.25).toFixed(1)}px)`; }
+          break;
+        }
+        case 'Burst': {
+          const l = f % 60;
+          const p = interpolate(l,[0,26],[0,1],{extrapolateLeft:'clamp',extrapolateRight:'clamp',easing:EASE_OUT_BEZIER});
+          const fade = interpolate(l,[2,34],[1,0],{extrapolateLeft:'clamp',extrapolateRight:'clamp'});
+          container.querySelectorAll('[data-p]').forEach((el) => {
+            const i=Number(el.dataset.p), ang=(i/28)*Math.PI*2, len=(56+(i%5)*13)*s;
+            el.style.left=`${(Math.cos(ang)*len*p).toFixed(1)}px`; el.style.top=`${(Math.sin(ang)*len*0.72*p).toFixed(1)}px`;
+            el.style.opacity=fade.toFixed(2); el.style.transform=`rotate(${((ang*180)/Math.PI+90).toFixed(1)}deg) scale(${(1-p*0.35).toFixed(2)})`;
+          });
+          break;
+        }
+        case 'Sparkle': {
+          const l = f % 90;
+          container.querySelectorAll('[data-sp]').forEach((el) => {
+            const p = interpolate(l-Number(el.dataset.delay),[0,10,24],[0,1,0],{extrapolateLeft:'clamp',extrapolateRight:'clamp'});
+            el.style.opacity=p.toFixed(2); el.style.transform=`scale(${p.toFixed(2)}) rotate(35deg)`;
+          });
+          break;
+        }
+        case 'OrbitSparkles': {
+          const w = container.querySelector('[data-el="orb-wrap"]');
+          if (!w) break;
+          const cx=(w.clientWidth||320)*0.5, cy=(w.clientHeight||200)*0.5;
+          const grow = interpolate(f,[0,30,178],[0.22,1,1.14],{extrapolateLeft:'clamp',extrapolateRight:'clamp'});
+          w.querySelectorAll('[data-orb]').forEach((el) => {
+            const i=Number(el.dataset.orb), ang=i*2.399, r=(22+((i*21)%72))*s;
+            el.style.left=`${(cx+Math.cos(ang+f*0.012)*r*grow).toFixed(1)}px`; el.style.top=`${(cy+Math.sin(ang+f*0.012)*r*0.75*grow).toFixed(1)}px`;
+            el.style.opacity=(0.35+0.65*Math.abs(Math.sin(f*0.11+i))).toFixed(2);
+          });
+          break;
+        }
+        case 'useEntrance': {
+          const p = remotionSpring((f%90)-6, FPS), y = interpolate(p,[0,1],[28,0]);
+          const b = container.querySelector('[data-el="ent-box"]'), m = container.querySelector('[data-el="ent-meta"]');
+          if (b) { b.style.opacity=p.toFixed(2); b.style.transform=`translateY(${y.toFixed(1)}px)`; }
+          if (m) m.innerHTML = `<span>progress: ${p.toFixed(2)}</span><span>y: ${y.toFixed(1)}px</span>`;
+          break;
+        }
+        case 'useStaggeredEntrance': {
+          const l = f % 100;
+          container.querySelectorAll('[data-stag]').forEach((el) => {
+            const p = remotionSpring(l-(Number(el.dataset.stag)*5+4), FPS);
+            el.style.opacity=p.toFixed(2); el.style.transform=`translateY(${interpolate(p,[0,1],[20,0]).toFixed(1)}px)`;
+          });
+          break;
+        }
+        case 'useSceneFade': {
+          const l = f % 90, op = interpolate(l,[0,14,76,90],[0,1,1,0],{extrapolateLeft:'clamp',extrapolateRight:'clamp'});
+          const c = container.querySelector('[data-el="fade-card"]'), b = container.querySelector('[data-el="fade-bar"]'), m = container.querySelector('[data-el="fade-meta"]');
+          if (c) c.style.opacity=op.toFixed(2); if (b) b.style.width=`${(l/90)*100}%`; if (m) m.innerHTML=`<span>F ${l}/90</span><span>opacity: ${op.toFixed(2)}</span>`;
+          break;
+        }
+        case 'useSectionEntrance': {
+          const p = remotionSpring((f%90)-4, FPS), el = container.querySelector('[data-el="sec-ent"]');
+          if (el) { el.style.opacity=p.toFixed(2); el.style.transform=`translateY(${interpolate(p,[0,1],[20,0]).toFixed(1)}px)`; }
+          break;
+        }
+        case 'Reveal': {
+          const l = f % 90;
+          container.querySelectorAll('[data-rev]').forEach((el) => {
+            const d = Number(el.dataset.rev);
+            el.style.opacity=interpolate(l,[d,d+12],[0,1],{extrapolateLeft:'clamp',extrapolateRight:'clamp'}).toFixed(2);
+            el.style.transform=`translateY(${interpolate(l,[d,d+20],[20,0],{extrapolateLeft:'clamp',extrapolateRight:'clamp',easing:cubicOut}).toFixed(1)}px)`;
+          });
+          break;
+        }
+        case 'MarkerHighlight': {
+          const bar = container.querySelector('[data-el="marker-bar"]');
+          if (bar) bar.style.transform = `rotate(-1.4deg) scaleX(${interpolate(f%80,[10,26],[0,1],{extrapolateLeft:'clamp',extrapolateRight:'clamp',easing:EASE_OUT_BEZIER}).toFixed(3)})`;
+          break;
+        }
+        case 'DashedPath': {
+          const p = container.querySelector('[data-el="dash-path"]');
+          if (p) p.setAttribute('stroke-dashoffset', (-f*1.8).toFixed(1));
+          break;
+        }
+        case 'SectionHeader': {
+          const p = remotionSpring((f%100)-6, FPS), w = container.querySelector('[data-el="sh-wrap"]');
+          if (w) { w.style.opacity=p.toFixed(2); w.style.transform=`translateY(${interpolate(p,[0,1],[20,0]).toFixed(1)}px)`; }
+          break;
+        }
+        case 'CaptionTrack': {
+          const box = container.querySelector('[data-el="cap-box"]');
+          if (!box) break;
+          const cue = CAPTION_CUES.find(c => f >= c.start && f < c.start + c.dur) || CAPTION_CUES[0];
+          const l = f - cue.start;
+          const op = interpolate(l,[0,7,cue.dur-7,cue.dur],[0,1,1,0],{extrapolateLeft:'clamp',extrapolateRight:'clamp'});
+          const y = interpolate(l,[0,10],[16,0],{extrapolateLeft:'clamp',extrapolateRight:'clamp',easing:cubicOut});
+          if (box.dataset.cueText !== cue.text) { box.dataset.cueText = cue.text; box.innerHTML = formatCaptionHtml(cue.text, THEMES.tech.mint); }
+          box.style.opacity=op.toFixed(2); box.style.transform=`translateY(${y.toFixed(1)}px)`;
+          break;
+        }
+        case 'CameraShake': {
+          const l = f % 70, box = container.querySelector('[data-el="shake-box"]');
+          if (!box) break;
+          const env = l < 42 ? interpolate(l,[0,14,34,42],[1.1,1.3,0.8,0],{extrapolateLeft:'clamp',extrapolateRight:'clamp'}) : 0;
+          const dx = (Math.sin(f*2.9)*10 + Math.cos(f*5.3)*6) * env;
+          const dy = (Math.cos(f*3.4)*8 + Math.sin(f*6.1)*5) * env;
+          const rot = Math.sin(f*2.3) * 2.4 * env;
+          box.style.transform = `translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) rotate(${rot.toFixed(2)}deg)`;
+          break;
+        }
+        case 'GlitchScanlines': {
+          container.querySelectorAll('[data-gl]').forEach((el) => {
+            const i = Number(el.dataset.gl);
+            el.style.top = `${((f*(17+i*11)+i*31)%86)+7}%`;
+            el.style.transform = `translateX(${(Math.sin(f*(3.1+i*1.3))*(20+i*8)).toFixed(1)}px)`;
+          });
+          break;
+        }
+        case 'FlingOut': {
+          const l = f % 80, el = container.querySelector('[data-el="fling-card"]');
+          if (!el) break;
+          const wind = interpolate(l,[24,30],[0,1],{extrapolateLeft:'clamp',extrapolateRight:'clamp'});
+          const fl = interpolate(l,[30,48],[0,1],{extrapolateLeft:'clamp',extrapolateRight:'clamp',easing:t=>t*t});
+          el.style.transform = `translate(${(wind*18 - fl*240).toFixed(1)}px,${(-fl*140).toFixed(1)}px) rotate(${(wind*10 - fl*380).toFixed(1)}deg)`;
+          el.style.opacity = interpolate(fl,[0.72,1],[1,0],{extrapolateLeft:'clamp',extrapolateRight:'clamp'}).toFixed(2);
+          break;
+        }
+        case 'PiPMorphFrame': {
+          const l = f % 90, box = container.querySelector('[data-el="pip-box"]');
+          if (!box) break;
+          const w = container.clientWidth || 320, h = container.clientHeight || 200;
+          const m = interpolate(l,[20,38],[0,1],{extrapolateLeft:'clamp',extrapolateRight:'clamp',easing:EASE_OUT_BEZIER});
+          const sz = Math.round(64 * s);
+          box.style.left = `${interpolate(m,[0,1],[0, w - sz - 14]).toFixed(1)}px`;
+          box.style.top = `${interpolate(m,[0,1],[0, 12]).toFixed(1)}px`;
+          box.style.width = `${interpolate(m,[0,1],[w, sz]).toFixed(1)}px`;
+          box.style.height = `${interpolate(m,[0,1],[h, sz]).toFixed(1)}px`;
+          box.style.borderRadius = `${interpolate(m,[0,1],[0, sz/2]).toFixed(1)}px`;
+          box.style.boxShadow = m > 0.4 ? `0 0 0 3px ${mintOrBlue}` : 'none';
+          break;
+        }
+        case 'VarietyBackdrop': {
+          const mq = container.querySelector('[data-el="vb-marq"]');
+          const sq = container.querySelector('[data-el="vb-sq"]');
+          const dot = container.querySelector('[data-el="vb-dot"]');
+          if (mq) mq.style.transform = `translateX(${-((f * 1.4) % 210)}px)`;
+          if (sq) sq.style.transform = `translateY(${(Math.sin(f * 0.05) * 6).toFixed(1)}px) rotate(${(f * 1.2) % 360}deg)`;
+          if (dot) dot.style.transform = `translateY(${(Math.cos(f * 0.04) * 5).toFixed(1)}px)`;
+          break;
+        }
+        case 'ConfettiBurst': {
+          const l = f % 60;
+          const p = Math.min(1, l / 42);
+          container.querySelectorAll('[data-cf]').forEach((el) => {
+            const i = Number(el.dataset.cf);
+            const ang = (i / 16) * Math.PI * 2 + (i % 3) * 0.12;
+            const dist = (45 + (i % 4) * 20) * Math.pow(p, 0.65);
+            const x = 160 + Math.cos(ang) * dist;
+            const y = 100 + Math.sin(ang) * dist + 28 * p * p;
+            const rot = (i * 45 + l * 10) % 360;
+            el.setAttribute('transform', `translate(${x.toFixed(1)}, ${y.toFixed(1)}) rotate(${rot})`);
+            el.style.opacity = interpolate(p, [0, 0.15, 0.75, 1], [0, 1, 1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }).toFixed(2);
+          });
+          break;
+        }
+        case 'VarietyStamp': {
+          const l = f % 75;
+          const sp = remotionSpring(l - 6, FPS, { damping: 14, stiffness: 220, mass: 0.75 });
+          const el = container.querySelector('[data-el="vs-badge"]');
+          if (el) {
+            el.style.opacity = l >= 6 ? sp.toFixed(2) : '0';
+            el.style.transform = `rotate(-3.5deg) scale(${interpolate(sp, [0, 1], [1.3, 1]).toFixed(3)})`;
+          }
+          break;
+        }
+        case 'VarietyTransitionCard': {
+          const l = f % 60;
+          const sp = remotionSpring(l, FPS, { damping: 14, stiffness: 220, mass: 0.75 });
+          const shift = interpolate(l, [0, 45], [-24, 10], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: cubicOut });
+          const s1 = container.querySelector('[data-el="vt-s1"]');
+          const s2 = container.querySelector('[data-el="vt-s2"]');
+          const card = container.querySelector('[data-el="vt-card"]');
+          if (s1) s1.style.left = `${-30 + shift}px`;
+          if (s2) s2.style.right = `${-30 + shift}px`;
+          if (card) {
+            card.style.opacity = sp.toFixed(2);
+            card.style.transform = `rotate(-1.5deg) scale(${interpolate(sp, [0, 1], [0.88, 1]).toFixed(3)})`;
+          }
+          break;
+        }
+        case 'ChapterSlamCard': {
+          const l = f % 65;
+          const sp = remotionSpring(l - 2, FPS, { damping: 12, stiffness: 240, mass: 0.8 });
+          const lineW = interpolate(l, [4, 18], [0, 110], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: EASE_OUT_BEZIER });
+          const wm = container.querySelector('[data-el="cs-wm"]');
+          const body = container.querySelector('[data-el="cs-body"]');
+          const line = container.querySelector('[data-el="cs-line"]');
+          if (wm) wm.style.transform = `translateX(${interpolate(l, [0, 65], [16, -12], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }).toFixed(1)}px)`;
+          if (body) body.style.transform = `scale(${(0.86 + 0.14 * sp).toFixed(3)})`;
+          if (line) line.style.width = `${lineW.toFixed(1)}px`;
+          break;
+        }
+        case 'PipelineRibbon': {
+          const active = Math.floor((f % 150) / 30);
+          const cols = ['#00C28A', '#2B6BFF', '#FFD60A', '#FF3358', '#7C3AED'];
+          container.querySelectorAll('[data-pr]').forEach((el) => {
+            const i = Number(el.dataset.pr);
+            const isActive = i === active;
+            const isDone = i < active;
+            el.style.background = isActive ? cols[i] : isDone ? '#D9FFF2' : '#FFFFFF';
+            el.style.color = isActive && i !== 2 ? '#FFFFFF' : '#14151F';
+            el.style.transform = isActive ? 'translateY(-2px)' : 'none';
+            el.style.boxShadow = isActive ? '3px 3px 0px #14151F' : 'none';
+          });
+          break;
+        }
+        case 'TerminalWindow': {
+          const spinners = ['⠋','⠙','⠹','⠸','⠼','⠴','⠦','⠧','⠇','⠏'];
+          const spEl = container.querySelector('[data-el="tw-spin"]');
+          const bar = container.querySelector('[data-el="tw-bar"]');
+          if (spEl) spEl.textContent = `${spinners[Math.floor(f / 3) % 10]} streaming tokens...`;
+          if (bar) bar.style.width = `${20 + ((f * 1.1) % 75)}%`;
+          break;
+        }
+        case 'BrowserShowcase': {
+          const l = f % 120;
+          const zoom = interpolate(l, [0, 120], [1, 1.08], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+          const op2 = interpolate(l, [55, 68], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+          const p1 = container.querySelector('[data-el="bs-p1"]');
+          const p2 = container.querySelector('[data-el="bs-p2"]');
+          const u = container.querySelector('[data-el="bs-url"]');
+          if (p1) p1.style.transform = `scale(${zoom.toFixed(3)})`;
+          if (p2) { p2.style.opacity = op2.toFixed(2); p2.style.transform = `scale(${zoom.toFixed(3)})`; }
+          if (u) u.textContent = l >= 60 ? 'guizang-social-card' : 'aihot.news';
+          break;
+        }
+        case 'ActionCallout': {
+          const l = f % 75;
+          const op = interpolate(l, [6, 16], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+          const y = interpolate(l, [6, 18], [12, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: EASE_OUT_BEZIER });
+          const box = container.querySelector('[data-el="ac-box"]');
+          if (box) { box.style.opacity = op.toFixed(2); box.style.transform = `translateY(${y.toFixed(1)}px)`; }
+          break;
+        }
+        case 'ScreenshotZoom': {
+          const l = f % 90;
+          const p = interpolate(l, [10, 56], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: cubicOut });
+          const inner = container.querySelector('[data-el="sz-inner"]');
+          if (inner) {
+            const sc = interpolate(p, [0, 1], [1.05, 1.55]);
+            const tx = interpolate(p, [0, 1], [0, -34]);
+            const ty = interpolate(p, [0, 1], [0, -14]);
+            inner.style.transform = `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${sc.toFixed(3)})`;
+          }
+          break;
+        }
+      }
+    }
+
+    // =========================================================
+    // 6. Render Tabs, Grid, Modal & Loop
+    // =========================================================
+    const stageRegistry = new Map();
+    const getSourcePool = () => state.sourceFilter === 'new' ? CATALOG.filter(i => i.isNew) : state.sourceFilter === 'existing' ? CATALOG.filter(i => !i.isNew) : CATALOG;
+
+    function renderCategoryTabs() {
+      const pool = getSourcePool();
+      const wrap = document.getElementById('category-tabs');
+      const visible = CATEGORIES.filter(c => c.id === 'all' || pool.some(i => i.category === c.id));
+      if (!visible.some(c => c.id === state.category)) state.category = 'all';
+      wrap.innerHTML = visible.map(c => {
+        const cnt = c.id === 'all' ? pool.length : pool.filter(i => i.category === c.id).length;
+        return `<button data-cat="${c.id}" class="cat-tab ${state.category === c.id ? 'active' : ''}">${c.label} (${cnt})</button>`;
+      }).join('');
+      wrap.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => {
+        state.category = btn.dataset.cat;
+        renderCategoryTabs();
+        renderGrid();
+      }));
+    }
+
+    function renderGrid() {
+      const q = state.search.trim().toLowerCase();
+      const items = getSourcePool().filter(i => {
+        if (state.category !== 'all' && i.category !== state.category) return false;
+        if (!q) return true;
+        return (i.name + ' ' + i.cnName + ' ' + i.file + ' ' + i.desc + ' ' + i.usedIn.join(' ')).toLowerCase().includes(q);
+      });
+      const grid = document.getElementById('cards-grid'), empty = document.getElementById('empty-state');
+      document.getElementById('result-count').textContent = `当前显示 ${items.length} / ${CATALOG.length} 项（均已注册在 src/motion/index.ts）`;
+      stageRegistry.clear();
+      grid.innerHTML = '';
+      if (items.length === 0) { empty.style.display = 'block'; return; }
+      empty.style.display = 'none';
+
+      items.forEach(item => {
+        const card = document.createElement('article');
+        card.className = 'card';
+        card.innerHTML = `
+          <div class="stage-pad"><div class="stage-box" data-stage-for="${item.id}"></div></div>
+          <div class="card-body">
+            <div>
+              <div class="card-head">
+                <div class="card-name-wrap">
+                  <h3 class="card-name mono">${item.name}</h3>
+                  ${item.isNew ? '<span class="badge-new">NEW</span>' : ''}
+                </div>
+                <span class="file-chip mono">${item.file}</span>
+              </div>
+              <div class="card-cn">${item.cnName}</div>
+              <p class="card-desc">${item.desc}</p>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div class="usage-row">
+                <span>${item.isNew ? '适用：' : '用于：'}</span>
+                ${item.usedIn.slice(0, 3).map(u => `<span class="usage-chip">${u}</span>`).join('')}
+              </div>
+              <div class="card-actions">
+                <button data-replay="${item.id}" class="btn-outline">↺ 单项重播</button>
+                <button data-inspect="${item.id}" class="btn-soft">参数与用法 ↗</button>
+              </div>
+            </div>
+          </div>`;
+        grid.appendChild(card);
+
+        const st = card.querySelector(`[data-stage-for="${item.id}"]`);
+        buildStage(st, item.id, false);
+        updateStageFrame(st, item.id, getLocalFrame(item.id), false);
+        stageRegistry.set(item.id, st);
+
+        card.querySelector(`[data-replay="${item.id}"]`).addEventListener('click', () => {
+          state.cardOffsets[item.id] = state.globalFrame;
+          updateStageFrame(st, item.id, 0, false);
+        });
+        card.querySelector(`[data-inspect="${item.id}"]`).addEventListener('click', () => openModal(item.id));
+      });
+    }
+
+    function refreshAllStages() {
+      stageRegistry.forEach((el, id) => { buildStage(el, id, false); updateStageFrame(el, id, getLocalFrame(id), false); });
+      if (state.modalItemId) {
+        const ms = document.getElementById('modal-stage');
+        buildStage(ms, state.modalItemId, true);
+        updateStageFrame(ms, state.modalItemId, getLocalFrame(state.modalItemId), true);
+      }
+      updateSegButtons();
+    }
+
+    function updateSegButtons() {
+      ['all','new','existing'].forEach(k => document.getElementById(`btn-src-${k}`).classList.toggle('active', state.sourceFilter === k));
+      ['tech','paper','variety'].forEach(k => document.getElementById(`btn-theme-${k}`).classList.toggle('active', state.themeKey === k));
+    }
+
+    function openModal(id) {
+      const item = CATALOG.find(x => x.id === id);
+      if (!item) return;
+      state.modalItemId = id;
+      state.cardOffsets[id] = state.globalFrame;
+      document.getElementById('modal-title').textContent = item.name;
+      document.getElementById('modal-file').textContent = `src/motion/${item.file}`;
+      document.getElementById('modal-badge').style.display = item.isNew ? 'inline-block' : 'none';
+      document.getElementById('modal-desc').textContent = `${item.cnName} — ${item.desc}`;
+      document.getElementById('modal-used-in').innerHTML = item.usedIn.map(u => `<span class="usage-chip">${u}</span>`).join('');
+      document.getElementById('modal-props-body').innerHTML = item.props.map(([p,ty,def,ds]) => `<tr><td class="mono" style="font-weight:700;">${p}</td><td class="mono" style="color:var(--primary);">${ty}</td><td class="mono" style="color:var(--muted);">${def}</td><td style="color:var(--muted);">${ds}</td></tr>`).join('');
+      document.getElementById('modal-code').textContent = item.code;
+      const ms = document.getElementById('modal-stage');
+      buildStage(ms, id, true);
+      updateStageFrame(ms, id, 0, true);
+      document.getElementById('inspector-modal').classList.add('open');
+    }
+
+    function closeModal() {
+      state.modalItemId = null;
+      document.getElementById('inspector-modal').classList.remove('open');
+    }
+
+    ['all','new','existing'].forEach(k => document.getElementById(`btn-src-${k}`).addEventListener('click', () => {
+      state.sourceFilter = k; updateSegButtons(); renderCategoryTabs(); renderGrid();
+    }));
+    document.getElementById('btn-theme-tech').addEventListener('click', () => { state.themeKey = 'tech'; refreshAllStages(); });
+    document.getElementById('btn-theme-paper').addEventListener('click', () => { state.themeKey = 'paper'; refreshAllStages(); });
+    document.getElementById('btn-theme-variety').addEventListener('click', () => { state.themeKey = 'variety'; refreshAllStages(); });
+    document.getElementById('btn-ui-mode').addEventListener('click', () => {
+      const light = document.body.classList.toggle('ui-light');
+      document.getElementById('btn-ui-mode').textContent = light ? '☾ 深色界面' : '☀ 浅色界面';
+    });
+    document.getElementById('btn-play').addEventListener('click', () => {
+      state.playing = !state.playing;
+      document.getElementById('play-icon').textContent = state.playing ? '❚❚' : '▶';
+      document.getElementById('play-label').textContent = state.playing ? '暂停' : '播放';
+      state.lastTimestamp = performance.now();
+    });
+    document.getElementById('btn-replay-all').addEventListener('click', () => { state.globalFrame = 0; state.cardOffsets = {}; syncFrameUI(); });
+    const slider = document.getElementById('timeline-slider');
+    slider.addEventListener('input', (e) => { state.globalFrame = Number(e.target.value); state.cardOffsets = {}; syncFrameUI(); });
+    document.getElementById('speed-select').addEventListener('change', (e) => { state.speed = Number(e.target.value); });
+    document.getElementById('search-input').addEventListener('input', (e) => { state.search = e.target.value; renderGrid(); });
+    document.getElementById('modal-close').addEventListener('click', closeModal);
+    document.getElementById('inspector-modal').addEventListener('click', (e) => { if (e.target.id === 'inspector-modal') closeModal(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && state.modalItemId) closeModal(); });
+    document.getElementById('modal-replay').addEventListener('click', () => {
+      if (!state.modalItemId) return;
+      state.cardOffsets[state.modalItemId] = state.globalFrame;
+      updateStageFrame(document.getElementById('modal-stage'), state.modalItemId, 0, true);
+    });
+    document.getElementById('modal-theme-toggle').addEventListener('click', () => {
+      const order = ['tech', 'paper', 'variety'];
+      state.themeKey = order[(order.indexOf(state.themeKey) + 1) % order.length];
+      refreshAllStages();
+    });
+    document.getElementById('modal-copy').addEventListener('click', () => {
+      navigator.clipboard?.writeText(document.getElementById('modal-code').textContent);
+      const b = document.getElementById('modal-copy');
+      b.textContent = '已复制 ✓'; setTimeout(() => { b.textContent = '复制代码'; }, 1400);
+    });
+
+    function syncFrameUI() {
+      const fInt = Math.floor(state.globalFrame) % TOTAL_FRAMES;
+      slider.value = fInt;
+      document.getElementById('frame-readout').textContent = `F ${String(fInt).padStart(3,'0')} / ${TOTAL_FRAMES} · ${(fInt/FPS).toFixed(2)}s`;
+      stageRegistry.forEach((el, id) => updateStageFrame(el, id, getLocalFrame(id), false));
+      if (state.modalItemId) updateStageFrame(document.getElementById('modal-stage'), state.modalItemId, getLocalFrame(state.modalItemId), true);
+    }
+
+    function tick(now) {
+      const dt = (now - state.lastTimestamp) / 1000;
+      state.lastTimestamp = now;
+      if (state.playing) {
+        state.globalFrame = (state.globalFrame + dt * FPS * state.speed) % TOTAL_FRAMES;
+        syncFrameUI();
+      }
+      requestAnimationFrame(tick);
+    }
+
+    function initDynamicCounts() {
+      const compCount = CATALOG.filter(i => i.category !== 'hooks' && i.category !== 'theme').length;
+      const hookCount = CATALOG.filter(i => i.category === 'hooks').length;
+      const themeCount = Object.keys(THEMES).length;
+      const newCount = CATALOG.filter(i => i.isNew).length;
+      const existCount = CATALOG.length - newCount;
+      document.getElementById('header-counts').textContent = `${compCount} COMPONENTS · ${hookCount} HOOKS · ${themeCount} THEMES`;
+      document.getElementById('btn-src-all').textContent = `全部 (${CATALOG.length})`;
+      document.getElementById('btn-src-new').textContent = `新增扩展 (${newCount})`;
+      document.getElementById('btn-src-existing').textContent = `原有核心 (${existCount})`;
+    }
+
+    initDynamicCounts();
+    updateSegButtons();
+    renderCategoryTabs();
+    renderGrid();
+    syncFrameUI();
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

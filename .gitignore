@@ -1,0 +1,17 @@
+# 环境变量与密钥（切勿提交）
+.env
+.env.local
+
+# 依赖与构建缓存
+node_modules/
+tmp/
+out/
+.DS_Store
+Thumbs.db
+
+# 渲染产物与大体积中间文件（按需调整）
+projects/*/草稿/
+projects/*/成品/*.mp4
+projects/*/04-audio/*.mp3
+projects/*/04-audio/.tts-cache.json
+public/*/audio/
